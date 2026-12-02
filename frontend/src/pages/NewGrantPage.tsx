@@ -114,9 +114,9 @@ export function NewGrantPage() {
   return (
     <div className="stack stack--narrow">
       <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link to="/grants">Grants</Link>
+        <Link to="/grants">Programs</Link>
         <span aria-hidden="true"> / </span>
-        <span>New grant</span>
+        <span>New Program</span>
       </nav>
 
       <div className="page-head">
