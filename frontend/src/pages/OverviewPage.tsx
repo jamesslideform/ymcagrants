@@ -56,7 +56,7 @@ export function OverviewPage() {
         </div>
         <div className="page-head__actions">
           <Link className="button button--primary" to="/grants/new">
-            Add grant
+            Add Funding
           </Link>
           <Link className="button" to="/outcomes/new">
             Record outcome

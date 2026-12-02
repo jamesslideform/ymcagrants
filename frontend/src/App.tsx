@@ -10,7 +10,7 @@ import { OverviewPage } from "./pages/OverviewPage";
 
 const NAV_ITEMS: ReadonlyArray<{ to: string; label: string }> = [
   { to: "/", label: "Overview" },
-  { to: "/grants", label: "Grants" },
+  { to: "/grants", label: "Programs" },
   { to: "/outcomes", label: "Outcomes" },
 ];
 
