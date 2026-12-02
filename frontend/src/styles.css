@@ -296,6 +296,83 @@ a {
   color: var(--text);
 }
 
+/* ----------------------------------------------------- funding summary --- */
+
+/* Sits in the tile row in place of two tiles, so it spans two columns. */
+.funding-summary {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.funding-summary .panel__title {
+  text-align: center;
+}
+
+.funding-summary__chart {
+  height: 240px;
+}
+
+.funding-summary__totals {
+  margin: 1rem 0 0;
+  display: grid;
+  gap: 0.375rem;
+}
+
+.funding-summary__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap);
+  font-size: 0.875rem;
+}
+
+.funding-summary__row:first-child {
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.funding-summary__row dt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+}
+
+.funding-summary__row dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.funding-summary__swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.chart-tooltip {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 0.8125rem;
+  box-shadow: 0 2px 8px rgb(19 56 74 / 0.12);
+}
+
+/* One column on a phone: a two-column span would overflow it. */
+@media (max-width: 560px) {
+  .funding-summary {
+    grid-column: auto;
+  }
+}
+
 /* ------------------------------------------------------------ bar list --- */
 
 .bar-list,
