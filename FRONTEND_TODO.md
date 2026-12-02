@@ -220,6 +220,6 @@ Both are in `docs/api-contract.md` already; flagging them so they aren't a surpr
 | Stub at the fetch layer, not in the client | Exercises the real request path, so migration holds no surprises | Migration day |
 | Filters live in the URL (`/grants?status=active`) | A filtered list is shareable, and the back button behaves | — |
 | `useApiResource` over TanStack Query | ~50 lines, no dependency, enough for 7 screens | Caching or invalidation starts hurting |
-| Plain CSS with deck tokens | No framework to fight during a hackathon | Someone wants a component library — decide before much is built on it |
+| Plain CSS with deck tokens | Recharts Framework installed post hackathon.  Hopefully does not provide conflict. | Someone wants a component library — decide before much is built on it |
 | Money as decimal strings | Floats lose cents; formatting happens at the edge | — |
 | Blank input saves as `null`, not `""` | Partial records are legal; empty strings pretending to be data are not | — |

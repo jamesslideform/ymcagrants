@@ -60,3 +60,8 @@ Point at a deployed API instead with `VITE_API_BASE_URL`.
   zones.
 - Filters belong in the URL, so a filtered view can be shared.
 - Outcomes hold counts and categories. Never a client name, address, or case detail.
+
+
+## 3rd party dependencies
+
+### Recharts - Charts written as React components (`<PieChart><Pie/></PieChart>`), with tooltips, legends and animation built in.
