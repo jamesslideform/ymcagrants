@@ -3,19 +3,15 @@ import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { ApiError, api } from "../api/client";
-import { Field, SelectField } from "../components/Field";
+import { Field } from "../components/Field";
 import { ApiErrorMessage } from "../components/StateMessage";
-import type { Grant, GrantInput, GrantStatus } from "../types";
-import { GRANT_STATUSES, GRANT_STATUS_LABELS } from "../types";
+import type { Grant, GrantInput } from "../types";
 
 interface GrantFormState {
   name: string;
   funder: string;
-  status: string;
-  submissionDate: string;
   startDate: string;
   lengthMonths: string;
-  dueDate: string;
   amountRequested: string;
   amountReceived: string;
 }
@@ -23,19 +19,11 @@ interface GrantFormState {
 const EMPTY_FORM: GrantFormState = {
   name: "",
   funder: "",
-  status: "prospect",
-  submissionDate: "",
   startDate: "",
   lengthMonths: "",
-  dueDate: "",
   amountRequested: "",
   amountReceived: "",
 };
-
-const STATUS_OPTIONS = GRANT_STATUSES.map((status) => ({
-  value: status,
-  label: GRANT_STATUS_LABELS[status],
-}));
 
 /** A blank input means "not known yet", which is a legal partial record. */
 function optionalText(value: string): string | null {
@@ -52,15 +40,43 @@ function optionalNumber(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/*
+ * Placeholders for fields the form no longer asks for. The backend and the
+ * overview still use them, so the form fills them in. Temporary until the form
+ * is redesigned.
+ */
+
+/** Status for every new program; it counts toward the overview's active totals. */
+const DEFAULT_STATUS = "active";
+
+/** "YYYY-MM-DD" on the local calendar, so an evening entry isn't dated tomorrow. */
+function toLocalIsoDate(date: Date): string {
+  const month: string = String(date.getMonth() + 1).padStart(2, "0");
+  const day: string = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * Report due date: six months from today. The day is clamped to the end of the
+ * target month, so Aug 31 becomes Feb 28/29 rather than Mar 3.
+ */
+function reportDueDatePlaceholder(today: Date = new Date()): string {
+  const targetMonth: number = today.getMonth() + 6;
+  const lastDayOfTarget: number = new Date(today.getFullYear(), targetMonth + 1, 0).getDate();
+  return toLocalIsoDate(
+    new Date(today.getFullYear(), targetMonth, Math.min(today.getDate(), lastDayOfTarget)),
+  );
+}
+
 function toGrantInput(form: GrantFormState): GrantInput {
   return {
     name: form.name.trim(),
     funder: form.funder.trim(),
-    status: form.status as GrantStatus,
-    submissionDate: optionalText(form.submissionDate),
+    status: DEFAULT_STATUS,
+    submissionDate: toLocalIsoDate(new Date()),
     startDate: optionalText(form.startDate),
     lengthMonths: optionalNumber(form.lengthMonths),
-    dueDate: optionalText(form.dueDate),
+    dueDate: reportDueDatePlaceholder(),
     amountRequested: optionalText(form.amountRequested),
     amountReceived: optionalText(form.amountReceived),
   };
@@ -98,26 +114,25 @@ export function NewGrantPage() {
   return (
     <div className="stack stack--narrow">
       <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link to="/grants">Grants</Link>
+        <Link to="/grants">Programs</Link>
         <span aria-hidden="true"> / </span>
-        <span>New grant</span>
+        <span>New Program</span>
       </nav>
 
       <div className="page-head">
         <div>
-          <h1 className="page-head__title">New grant</h1>
+          <h1 className="page-head__title">New Program</h1>
           <p className="page-head__subtitle">
-            Only the name, funder, and status are required — fill in the rest as it
-            arrives.
+            Only the name and funder are required — fill in the rest as it arrives.
           </p>
         </div>
       </div>
 
       <section className="panel">
         <form onSubmit={handleSubmit}>
-          <div className="field-grid">
+          <div className="field-grid field-grid--single">
             <Field
-              label="Grant name"
+              label="Program Name"
               name="name"
               value={form.name}
               onChange={handleChange}
@@ -132,30 +147,15 @@ export function NewGrantPage() {
               required
               placeholder="United Way of Greater Knoxville"
             />
-            <SelectField
-              label="Status"
-              name="status"
-              value={form.status}
-              options={STATUS_OPTIONS}
-              onChange={handleChange}
-              required
-            />
             <Field
-              label="Submission date"
-              name="submissionDate"
-              type="date"
-              value={form.submissionDate}
-              onChange={handleChange}
-            />
-            <Field
-              label="Start date"
+              label="Start Date"
               name="startDate"
               type="date"
               value={form.startDate}
               onChange={handleChange}
             />
             <Field
-              label="Length"
+              label="Program Duration"
               name="lengthMonths"
               type="number"
               value={form.lengthMonths}
@@ -164,22 +164,14 @@ export function NewGrantPage() {
               hint="Months"
             />
             <Field
-              label="Report due"
-              name="dueDate"
-              type="date"
-              value={form.dueDate}
-              onChange={handleChange}
-              hint="Drives the deadline list on the overview"
-            />
-            <Field
-              label="Amount requested"
+              label="Amount Requested"
               name="amountRequested"
               value={form.amountRequested}
               onChange={handleChange}
               placeholder="50000.00"
             />
             <Field
-              label="Amount received"
+              label="Amount Received"
               name="amountReceived"
               value={form.amountReceived}
               onChange={handleChange}
@@ -190,7 +182,7 @@ export function NewGrantPage() {
 
           <div className="form-actions">
             <button type="submit" className="button button--primary" disabled={isSaving}>
-              {isSaving ? "Saving…" : "Save grant"}
+              {isSaving ? "Saving…" : "Save Program"}
             </button>
             <Link className="button" to="/grants">
               Cancel

@@ -826,3 +826,8 @@ code {
   background-color: rgba(19, 56, 74, 0.08);
   font-size: 0.875em;
 }
+
+/* One narrow column, top to bottom — the new-program form layout. */
+.field-grid--single {
+  grid-template-columns: minmax(0, 360px);
+}
