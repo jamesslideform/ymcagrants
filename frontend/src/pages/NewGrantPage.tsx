@@ -123,8 +123,7 @@ export function NewGrantPage() {
         <div>
           <h1 className="page-head__title">New Program</h1>
           <p className="page-head__subtitle">
-            Only the name, funder, and status are required — fill in the rest as it
-            arrives.
+            Only the name and funder are required — fill in the rest as it arrives.
           </p>
         </div>
       </div>
