@@ -40,14 +40,14 @@ export function GrantsPage() {
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1 className="page-head__title">Grants</h1>
+          <h1 className="page-head__title">Programs</h1>
           <p className="page-head__subtitle">
             {data ? `${data.total} shown` : "Loading…"}
           </p>
         </div>
         <div className="page-head__actions">
           <Link className="button button--primary" to="/grants/new">
-            Add grant
+            Add Program
           </Link>
         </div>
       </div>
@@ -97,7 +97,7 @@ export function GrantsPage() {
         <table className="table">
           <thead>
             <tr>
-              <th scope="col">Grant</th>
+              <th scope="col">Program</th>
               <th scope="col">Status</th>
               <th scope="col">Requested</th>
               <th scope="col">Received</th>
