@@ -15,7 +15,6 @@ interface GrantFormState {
   submissionDate: string;
   startDate: string;
   lengthMonths: string;
-  dueDate: string;
   amountRequested: string;
   amountReceived: string;
 }
@@ -27,7 +26,6 @@ const EMPTY_FORM: GrantFormState = {
   submissionDate: "",
   startDate: "",
   lengthMonths: "",
-  dueDate: "",
   amountRequested: "",
   amountReceived: "",
 };
@@ -52,6 +50,27 @@ function optionalNumber(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/**
+ * Placeholder report due date: six months from today, on the local calendar.
+ *
+ * The form no longer asks for a due date, but the overview's deadline list is
+ * built from it. Temporary until the form is redesigned. The day is clamped to
+ * the end of the target month, so Aug 31 becomes Feb 28/29 rather than Mar 3.
+ */
+function reportDueDatePlaceholder(today: Date = new Date()): string {
+  const targetMonth: number = today.getMonth() + 6;
+  const lastDayOfTarget: number = new Date(today.getFullYear(), targetMonth + 1, 0).getDate();
+  const due = new Date(
+    today.getFullYear(),
+    targetMonth,
+    Math.min(today.getDate(), lastDayOfTarget),
+  );
+
+  const month: string = String(due.getMonth() + 1).padStart(2, "0");
+  const day: string = String(due.getDate()).padStart(2, "0");
+  return `${due.getFullYear()}-${month}-${day}`;
+}
+
 function toGrantInput(form: GrantFormState): GrantInput {
   return {
     name: form.name.trim(),
@@ -60,7 +79,7 @@ function toGrantInput(form: GrantFormState): GrantInput {
     submissionDate: optionalText(form.submissionDate),
     startDate: optionalText(form.startDate),
     lengthMonths: optionalNumber(form.lengthMonths),
-    dueDate: optionalText(form.dueDate),
+    dueDate: reportDueDatePlaceholder(),
     amountRequested: optionalText(form.amountRequested),
     amountReceived: optionalText(form.amountReceived),
   };
@@ -162,14 +181,6 @@ export function NewGrantPage() {
               onChange={handleChange}
               placeholder="12"
               hint="Months"
-            />
-            <Field
-              label="Report due"
-              name="dueDate"
-              type="date"
-              value={form.dueDate}
-              onChange={handleChange}
-              hint="Drives the deadline list on the overview"
             />
             <Field
               label="Amount requested"
