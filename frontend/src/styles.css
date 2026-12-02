@@ -326,6 +326,18 @@ a {
   font-size: 0.875rem;
 }
 
+.funding-summary__row {
+  margin: 0 -0.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+  transition: background-color 150ms ease-out;
+}
+
+/* The line matching the hovered slice. */
+.funding-summary__row--active {
+  background-color: var(--brand-tint);
+}
+
 .funding-summary__row:first-child {
   padding-bottom: 0.375rem;
   border-bottom: 1px solid var(--line);
@@ -364,6 +376,12 @@ a {
   color: var(--text);
   font-size: 0.8125rem;
   box-shadow: 0 2px 8px rgb(19 56 74 / 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .funding-summary__row {
+    transition: none;
+  }
 }
 
 /* One column on a phone: a two-column span would overflow it. */
