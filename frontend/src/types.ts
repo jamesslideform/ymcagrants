@@ -94,6 +94,16 @@ export interface GrantWithOutcomes extends Grant {
   outcomes: Outcome[];
 }
 
+/**
+ * People served in one county. Not in the API contract yet — the overview's
+ * People Served chart reads it from src/placeholders until the backend
+ * records outcomes by county.
+ */
+export interface PeopleServedByCounty {
+  county: string;
+  peopleServed: number;
+}
+
 /** One row of the outcomes-by-zip rollup. */
 export interface OutcomesByZip {
   zipCode: string;

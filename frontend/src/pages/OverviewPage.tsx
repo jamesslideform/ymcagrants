@@ -2,9 +2,11 @@ import { Link } from "react-router-dom";
 
 import { api } from "../api/client";
 import { FundingSummary } from "../components/FundingSummary";
+import { PeopleServedSummary } from "../components/PeopleServedSummary";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { formatMoney, formatNumber } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
+import { PEOPLE_SERVED_BY_COUNTY } from "../placeholders/people-served-by-county";
 import type { GrantStatus, OverviewSummary } from "../types";
 import { GRANT_STATUS_LABELS } from "../types";
 
@@ -69,14 +71,7 @@ export function OverviewPage() {
           totalRequested={data.totalRequested}
           totalReceived={data.totalReceived}
         />
-        <Tile
-          value={formatNumber(data.activeGrantCount)}
-          label={`active grants of ${data.grantCount}`}
-        />
-        <Tile
-          value={formatNumber(data.peopleServedTotal)}
-          label={`people served across ${data.zipCount} zip codes`}
-        />
+        <PeopleServedSummary counties={PEOPLE_SERVED_BY_COUNTY} />
       </section>
 
       <div className="two-column">
@@ -145,15 +140,6 @@ export function OverviewPage() {
           )}
         </section>
       </div>
-    </div>
-  );
-}
-
-function Tile({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="tile">
-      <p className="tile__value">{value}</p>
-      <p className="tile__label">{label}</p>
     </div>
   );
 }

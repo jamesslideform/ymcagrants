@@ -296,37 +296,37 @@ a {
   color: var(--text);
 }
 
-/* ----------------------------------------------------- funding summary --- */
+/* ----------------------------------------------------- summary pies ----- */
 
-/* Sits in the tile row in place of two tiles, so it spans two columns. */
-.funding-summary {
+/* Each pie sits in the tile row in place of two tiles, so it spans two columns. */
+.summary-pie {
   grid-column: span 2;
   display: flex;
   flex-direction: column;
 }
 
-.funding-summary .panel__title {
+.summary-pie .panel__title {
   text-align: center;
 }
 
-.funding-summary__chart {
+.summary-pie__chart {
   height: 240px;
 }
 
-.funding-summary__totals {
+.summary-pie__totals {
   margin: 1rem 0 0;
   display: grid;
   gap: 0.375rem;
 }
 
-.funding-summary__row {
+.summary-pie__row {
   display: flex;
   justify-content: space-between;
   gap: var(--gap);
   font-size: 0.875rem;
 }
 
-.funding-summary__row {
+.summary-pie__row {
   margin: 0 -0.5rem;
   padding: 0.125rem 0.5rem;
   border-radius: 4px;
@@ -334,35 +334,58 @@ a {
 }
 
 /* The line matching the hovered slice. */
-.funding-summary__row--active {
+.summary-pie__row--active {
   background-color: var(--brand-tint);
 }
 
-.funding-summary__row:first-child {
+.summary-pie__row:first-child {
   padding-bottom: 0.375rem;
   border-bottom: 1px solid var(--line);
 }
 
-.funding-summary__row dt {
+.summary-pie__row dt {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   color: var(--text);
 }
 
-.funding-summary__row dd {
+.summary-pie__row dd {
   margin: 0;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 
-.funding-summary__swatch {
+.summary-pie__swatch {
   display: inline-block;
   width: 10px;
   height: 10px;
   border-radius: 2px;
   flex: none;
+}
+
+/*
+ * For a pie with only a few lines under it: bigger text, and the lines spread
+ * to fill the panel's height when a neighbour in the row is taller.
+ */
+.summary-pie--large .summary-pie__totals {
+  flex: 1;
+  align-content: space-evenly;
+  gap: 0.75rem;
+}
+
+.summary-pie--large .summary-pie__row {
+  font-size: 1.125rem;
+}
+
+.summary-pie--large .summary-pie__row:first-child {
+  padding-bottom: 0.5rem;
+}
+
+.summary-pie--large .summary-pie__swatch {
+  width: 14px;
+  height: 14px;
 }
 
 .chart-tooltip {
@@ -379,14 +402,14 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .funding-summary__row {
+  .summary-pie__row {
     transition: none;
   }
 }
 
 /* One column on a phone: a two-column span would overflow it. */
 @media (max-width: 560px) {
-  .funding-summary {
+  .summary-pie {
     grid-column: auto;
   }
 }
