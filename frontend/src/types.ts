@@ -104,6 +104,20 @@ export interface PeopleServedByCounty {
   peopleServed: number;
 }
 
+/**
+ * What kind of outcome a record reports, with a complete set of sample values.
+ * Not in the API contract yet — the program detail page reads these from
+ * src/placeholders until outcomes record their own type and goal.
+ */
+export interface OutcomeType {
+  type: string;
+  /** Path to the type's logo. Local for now; a cloud storage URL later. */
+  logo: string;
+  description: string;
+  goal: string;
+  result: string;
+}
+
 /** One row of the outcomes-by-zip rollup. */
 export interface OutcomesByZip {
   zipCode: string;
