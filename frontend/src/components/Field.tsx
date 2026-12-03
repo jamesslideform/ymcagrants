@@ -105,6 +105,7 @@ interface TextAreaFieldProps {
   value: string;
   onChange: (name: string, value: string) => void;
   rows?: number;
+  required?: boolean;
   placeholder?: string;
 }
 
@@ -114,12 +115,14 @@ export function TextAreaField({
   value,
   onChange,
   rows = 3,
+  required = false,
   placeholder,
 }: TextAreaFieldProps) {
   return (
     <div className="field field--wide">
       <label className="field__label" htmlFor={name}>
         {label}
+        {required ? <span className="field__required"> *</span> : null}
       </label>
       <textarea
         id={name}
@@ -127,6 +130,7 @@ export function TextAreaField({
         className="field__input"
         rows={rows}
         value={value}
+        required={required}
         placeholder={placeholder}
         onChange={(event) => onChange(name, event.target.value)}
       />
