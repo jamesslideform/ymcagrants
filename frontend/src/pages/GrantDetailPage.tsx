@@ -5,12 +5,12 @@ import { FundingSummary } from "../components/FundingSummary";
 import { PeopleServedSummary } from "../components/PeopleServedSummary";
 import { ProgramScheduleSummary } from "../components/ProgramScheduleSummary";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
-import { formatDate, formatMoney, formatNumber } from "../format";
+import { formatNumber } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
 import { PEOPLE_SERVED_BY_COUNTY } from "../placeholders/people-served-by-county";
 import type { GrantWithOutcomes } from "../types";
 
-/** One grant: its terms, its deadline, and every outcome recorded against it. */
+/** One program: its funding, reach, and schedule, and every outcome recorded against it. */
 export function GrantDetailPage() {
   const { grantId } = useParams<{ grantId: string }>();
 
@@ -80,21 +80,6 @@ export function GrantDetailPage() {
       </section>
 
       <section className="panel">
-        <h2 className="panel__title">Grant terms</h2>
-        <dl className="detail-grid">
-          <Detail label="Amount requested" value={formatMoney(data.amountRequested)} />
-          <Detail label="Amount received" value={formatMoney(data.amountReceived)} />
-          <Detail label="Submitted" value={formatDate(data.submissionDate)} />
-          <Detail label="Start date" value={formatDate(data.startDate)} />
-          <Detail
-            label="Length"
-            value={data.lengthMonths === null ? "—" : `${data.lengthMonths} months`}
-          />
-          <Detail label="Report due" value={formatDate(data.dueDate)} />
-        </dl>
-      </section>
-
-      <section className="panel">
         <div className="panel__head">
           <h2 className="panel__title">
             Outcomes
@@ -139,15 +124,6 @@ export function GrantDetailPage() {
           </ul>
         )}
       </section>
-    </div>
-  );
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="detail-grid__item">
-      <dt className="detail-grid__label">{label}</dt>
-      <dd className="detail-grid__value">{value}</dd>
     </div>
   );
 }
