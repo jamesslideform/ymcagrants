@@ -4,10 +4,16 @@ import type { OutcomeType } from "../types";
  * One row per outcome: logo, type, description, goal, and result, under a
  * heading for each column. Every field is always filled.
  */
-export function OutcomeTable({ outcomes }: { outcomes: readonly OutcomeType[] }) {
+export function OutcomeTable({
+  outcomes,
+  title = "Outcomes",
+}: {
+  outcomes: readonly OutcomeType[];
+  title?: string;
+}) {
   return (
     <section className="panel">
-      <h2 className="panel__title">Outcomes</h2>
+      <h2 className="panel__title">{title}</h2>
       <table className="table outcome-table">
         <thead>
           <tr>

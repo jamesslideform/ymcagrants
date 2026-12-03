@@ -819,6 +819,63 @@ a {
   border-bottom: none;
 }
 
+/* East Tennessee county map on the Outcomes page. */
+.county-map {
+  position: relative;
+}
+
+.county-map--loading {
+  aspect-ratio: 960 / 420;
+}
+
+.county-map__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.county-map__county {
+  stroke: var(--surface);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.county-map__county--hover {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.county-map__tooltip {
+  position: absolute;
+  transform: translate(12px, -50%);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.county-map__legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.county-map__ramp {
+  width: 160px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.county-map__no-data {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: 1rem;
+}
+
 /* Outcome table on a program's detail page. */
 .outcome-table td,
 .outcome-table th {

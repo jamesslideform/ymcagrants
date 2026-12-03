@@ -65,3 +65,11 @@ Point at a deployed API instead with `VITE_API_BASE_URL`.
 ## 3rd party dependencies
 
 ### Recharts - Charts written as React components (`<PieChart><Pie/></PieChart>`), with tooltips, legends and animation built in.
+
+### d3-geo - Turns map outlines into SVG paths with a map projection; draws the East Tennessee county map on the Outcomes page.
+
+### topojson-client - Reads the compact TopoJSON format that the county outlines ship in and converts them for `d3-geo`.
+
+### us-atlas - The U.S. Census Bureau's county boundaries as TopoJSON, bundled locally (no map service or API key). Counties are matched by FIPS code; Tennessee's start with `47`.
+
+Type definitions for the first two are installed as dev dependencies: `@types/d3-geo` and `@types/topojson-client`.
