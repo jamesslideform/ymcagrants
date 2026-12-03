@@ -2,9 +2,12 @@ import { Link, useParams } from "react-router-dom";
 
 import { api } from "../api/client";
 import { FundingSummary } from "../components/FundingSummary";
+import { PeopleServedSummary } from "../components/PeopleServedSummary";
+import { ProgramScheduleSummary } from "../components/ProgramScheduleSummary";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { formatDate, formatMoney, formatNumber } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
+import { PEOPLE_SERVED_BY_COUNTY } from "../placeholders/people-served-by-county";
 import type { GrantWithOutcomes } from "../types";
 
 /** One grant: its terms, its deadline, and every outcome recorded against it. */
@@ -71,6 +74,9 @@ export function GrantDetailPage() {
           totalRequested={data.amountRequested ?? "0"}
           totalReceived={data.amountReceived ?? "0"}
         />
+        {/* Placeholder until outcomes are recorded by county. */}
+        <PeopleServedSummary counties={PEOPLE_SERVED_BY_COUNTY} />
+        <ProgramScheduleSummary startDate={data.startDate} lengthMonths={data.lengthMonths} />
       </section>
 
       <section className="panel">
