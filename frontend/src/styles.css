@@ -819,6 +819,50 @@ a {
   border-bottom: none;
 }
 
+/* Outcome table on a program's detail page. */
+.outcome-table td,
+.outcome-table th {
+  vertical-align: middle;
+}
+
+/* Row headers read as the outcome's name, not as a column heading. */
+.outcome-table .outcome-table__type {
+  font-size: 0.9375rem;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ink);
+  background-color: transparent;
+}
+
+.outcome-table tr:last-child th {
+  border-bottom: none;
+}
+
+.outcome-table__logo-cell {
+  width: 4.5rem;
+}
+
+/* Every logo in the same square, scaled to fit, never stretched. */
+.outcome-table__logo {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+/* Hidden on screen, still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Sized to its text, so only the name itself is clickable. */
 .table__primary {
   display: inline-block;

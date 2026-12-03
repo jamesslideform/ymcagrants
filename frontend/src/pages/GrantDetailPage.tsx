@@ -2,13 +2,27 @@ import { Link, useParams } from "react-router-dom";
 
 import { api } from "../api/client";
 import { FundingSummary } from "../components/FundingSummary";
+import { OutcomeTable } from "../components/OutcomeTable";
 import { PeopleServedSummary } from "../components/PeopleServedSummary";
 import { ProgramScheduleSummary } from "../components/ProgramScheduleSummary";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
-import { formatNumber } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
+import { OUTCOME_TYPES } from "../placeholders/outcome-types";
 import { PEOPLE_SERVED_BY_COUNTY } from "../placeholders/people-served-by-county";
-import type { GrantWithOutcomes } from "../types";
+import type { GrantWithOutcomes, OutcomeType } from "../types";
+
+/** The outcome rows every program shows for now, in this order. */
+const SAMPLE_OUTCOMES: readonly OutcomeType[] = [
+  "Strengthening Families",
+  "Strengthening Community",
+  "Financial Assistance",
+].map((name) => {
+  const match = OUTCOME_TYPES.find((entry) => entry.type === name);
+  if (!match) {
+    throw new Error(`No placeholder outcome type named "${name}"`);
+  }
+  return match;
+});
 
 /** One program: its funding, reach, and schedule, and every outcome recorded against it. */
 export function GrantDetailPage() {
@@ -37,11 +51,6 @@ export function GrantDetailPage() {
   if (!data) {
     return <StateMessage title="No grant data" />;
   }
-
-  const peopleServed: number = data.outcomes.reduce(
-    (sum, outcome) => sum + (outcome.peopleServed ?? 0),
-    0,
-  );
 
   return (
     <div className="stack">
@@ -79,51 +88,8 @@ export function GrantDetailPage() {
         <ProgramScheduleSummary startDate={data.startDate} lengthMonths={data.lengthMonths} />
       </section>
 
-      <section className="panel">
-        <div className="panel__head">
-          <h2 className="panel__title">
-            Outcomes
-            <span className="muted muted--inline">
-              {data.outcomes.length} recorded · {formatNumber(peopleServed)} people served
-            </span>
-          </h2>
-        </div>
-
-        {data.outcomes.length === 0 ? (
-          <StateMessage title="No outcomes recorded yet">
-            <p>
-              <Link to={`/grants/${data.grantId}/outcomes/new`}>Record the first one</Link>{" "}
-              once this grant has something to report.
-            </p>
-          </StateMessage>
-        ) : (
-          <ul className="record-list">
-            {data.outcomes.map((outcome) => (
-              <li key={outcome.outcomeId} className="record-list__item record-list__item--block">
-                <div className="record-list__row">
-                  <span className="record-list__title">
-                    {formatNumber(outcome.peopleServed)} people served
-                  </span>
-                  <span className="pill">{outcome.zipCode}</span>
-                  {outcome.socialStatus ? (
-                    <span className="pill pill--quiet">{outcome.socialStatus}</span>
-                  ) : null}
-                </div>
-                {outcome.descriptionOfFunding ? (
-                  <p className="record-list__body">{outcome.descriptionOfFunding}</p>
-                ) : null}
-                {outcome.result ? (
-                  <p className="record-list__body record-list__body--result">
-                    {outcome.result}
-                  </p>
-                ) : (
-                  <p className="muted">No result recorded yet.</p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {/* Static sample rows until outcomes record their own type and goal. */}
+      <OutcomeTable outcomes={SAMPLE_OUTCOMES} />
     </div>
   );
 }
