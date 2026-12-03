@@ -408,6 +408,23 @@ a {
   }
 }
 
+/* A program's detail page: three pies in a row, one column on narrow screens. */
+.detail-charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.detail-charts .summary-pie {
+  grid-column: auto;
+}
+
+@media (max-width: 900px) {
+  .detail-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* One column on a phone: a two-column span would overflow it. */
 @media (max-width: 560px) {
   .summary-pie {

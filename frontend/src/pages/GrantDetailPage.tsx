@@ -1,8 +1,8 @@
 import { Link, useParams } from "react-router-dom";
 
 import { api } from "../api/client";
+import { FundingSummary } from "../components/FundingSummary";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
-import { StatusBadge } from "../components/StatusBadge";
 import { formatDate, formatMoney, formatNumber } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
 import type { GrantWithOutcomes } from "../types";
@@ -43,7 +43,7 @@ export function GrantDetailPage() {
   return (
     <div className="stack">
       <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link to="/grants">Grants</Link>
+        <Link to="/grants">Programs</Link>
         <span aria-hidden="true"> / </span>
         <span>{data.name}</span>
       </nav>
@@ -52,7 +52,7 @@ export function GrantDetailPage() {
         <div>
           <h1 className="page-head__title">{data.name}</h1>
           <p className="page-head__subtitle">
-            {data.funder} · <StatusBadge status={data.status} />
+            Supported by {data.funder}
           </p>
         </div>
         <div className="page-head__actions">
@@ -64,6 +64,14 @@ export function GrantDetailPage() {
           </Link>
         </div>
       </div>
+
+      {/* Funding, people served, and schedule, side by side. */}
+      <section className="detail-charts">
+        <FundingSummary
+          totalRequested={data.amountRequested ?? "0"}
+          totalReceived={data.amountReceived ?? "0"}
+        />
+      </section>
 
       <section className="panel">
         <h2 className="panel__title">Grant terms</h2>
