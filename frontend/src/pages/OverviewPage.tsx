@@ -3,31 +3,22 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { FundingSummary } from "../components/FundingSummary";
 import { PeopleServedSummary } from "../components/PeopleServedSummary";
+import { ProgramFundingList } from "../components/ProgramFundingList";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
-import { formatMoney } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
 import { PEOPLE_SERVED_BY_COUNTY } from "../placeholders/people-served-by-county";
-import type { GrantStatus, OverviewSummary } from "../types";
-import { GRANT_STATUS_LABELS } from "../types";
+import type { Grant, ListResponse, OverviewSummary } from "../types";
 
 /**
- * Statuses left out of the overview's breakdown.
- *
- * Declined grants are still first-class everywhere else — the new-grant form
- * offers the status, the grants list filters by it, and the badge renders it.
- * They are only absent from this one panel, until there's a better way to show
- * a grant that was asked for and refused.
- */
-const HIDDEN_FROM_BREAKDOWN: readonly GrantStatus[] = ["declined"];
-
-/**
- * Kelly's landing page: where the money is, what state each grant is in, and
- * what the outcomes add up to.
+ * Kelly's landing page: where the money is, who it reached, and how far each
+ * program is toward the funding it asked for.
  */
 export function OverviewPage() {
   const { data, error, isLoading } = useApiResource<OverviewSummary>(() =>
     api.getOverview(),
   );
+  // Every program, newest first — the same list the Programs page shows.
+  const programs = useApiResource<ListResponse<Grant>>(() => api.listGrants());
 
   if (isLoading) {
     return <StateMessage title="Loading the overview…" />;
@@ -38,14 +29,6 @@ export function OverviewPage() {
   if (!data) {
     return <StateMessage title="No data yet" />;
   }
-
-  const statusCounts = data.statusCounts.filter(
-    (entry) => !HIDDEN_FROM_BREAKDOWN.includes(entry.status),
-  );
-  const maxStatusCount: number = Math.max(
-    1,
-    ...statusCounts.map((entry) => entry.count),
-  );
 
   return (
     <div className="stack">
@@ -81,29 +64,9 @@ export function OverviewPage() {
             All Programs
           </Link>
         </div>
-        <ul className="bar-list">
-          {statusCounts.map((entry) => (
-            <li key={entry.status} className="bar-list__item">
-              <div className="bar-list__header">
-                <Link to={`/grants?status=${entry.status}`} className="bar-list__label">
-                  {GRANT_STATUS_LABELS[entry.status]}
-                </Link>
-                <span className="bar-list__value">
-                  {entry.count}
-                  <span className="muted muted--inline">
-                    {formatMoney(entry.amountReceived)} received
-                  </span>
-                </span>
-              </div>
-              <div className="bar">
-                <div
-                  className={`bar__fill bar__fill--${entry.status}`}
-                  style={{ width: `${(entry.count / maxStatusCount) * 100}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
+        {programs.isLoading ? <StateMessage title="Loading programs…" /> : null}
+        {programs.error ? <ApiErrorMessage error={programs.error} /> : null}
+        {programs.data ? <ProgramFundingList programs={programs.data.items} /> : null}
       </section>
     </div>
   );

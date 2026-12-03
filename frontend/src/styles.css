@@ -473,6 +473,22 @@ a {
 .bar__fill--closed { background-color: var(--muted); }
 .bar__fill--declined { background-color: var(--clay); }
 
+/* Program funding: a visible track, so an empty bar still reads as a bar. */
+.bar--track { background-color: var(--line); }
+
+/* A sliver of funding still shows. */
+.bar__fill--funded,
+.bar__fill--over-funded { min-width: 2px; }
+
+.bar__fill--funded { background-color: var(--brand); }
+.bar__fill--over-funded { background-color: var(--positive); }
+
+.bar-list__caption {
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
 /* ------------------------------------------------------- deadline list --- */
 
 .deadline-list__item {
