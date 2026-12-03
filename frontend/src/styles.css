@@ -25,6 +25,7 @@
   --warn-tint: #fbefd6;
   --overdue: var(--ymca-red-1807, #a92b31);
   --overdue-tint: #f5e0e1;
+  --sky: #38a8e0;
 
   /* Chrome — the deck's calm surface system */
   --ink: #13384a;
@@ -296,6 +297,124 @@ a {
   color: var(--text);
 }
 
+/* ----------------------------------------------------- summary pies ----- */
+
+/* Each pie sits in the tile row in place of two tiles, so it spans two columns. */
+.summary-pie {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-pie .panel__title {
+  text-align: center;
+}
+
+.summary-pie__chart {
+  height: 240px;
+}
+
+.summary-pie__totals {
+  margin: 1rem 0 0;
+  display: grid;
+  gap: 0.375rem;
+}
+
+.summary-pie__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap);
+  font-size: 0.875rem;
+}
+
+.summary-pie__row {
+  margin: 0 -0.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+  transition: background-color 150ms ease-out;
+}
+
+/* The line matching the hovered slice. */
+.summary-pie__row--active {
+  background-color: var(--brand-tint);
+}
+
+.summary-pie__row:first-child {
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.summary-pie__row dt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+}
+
+.summary-pie__row dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.summary-pie__swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+
+/*
+ * For a pie with only a few lines under it: bigger text, and the lines spread
+ * to fill the panel's height when a neighbour in the row is taller.
+ */
+.summary-pie--large .summary-pie__totals {
+  flex: 1;
+  align-content: space-evenly;
+  gap: 0.75rem;
+}
+
+.summary-pie--large .summary-pie__row {
+  font-size: 1.125rem;
+}
+
+.summary-pie--large .summary-pie__row:first-child {
+  padding-bottom: 0.5rem;
+}
+
+.summary-pie--large .summary-pie__swatch {
+  width: 14px;
+  height: 14px;
+}
+
+.chart-tooltip {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 0.8125rem;
+  box-shadow: 0 2px 8px rgb(19 56 74 / 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary-pie__row {
+    transition: none;
+  }
+}
+
+/* One column on a phone: a two-column span would overflow it. */
+@media (max-width: 560px) {
+  .summary-pie {
+    grid-column: auto;
+  }
+}
+
 /* ------------------------------------------------------------ bar list --- */
 
 .bar-list,
@@ -354,6 +473,23 @@ a {
 .bar__fill--prospect { background-color: var(--blue-mid); }
 .bar__fill--closed { background-color: var(--muted); }
 .bar__fill--declined { background-color: var(--clay); }
+
+/* Program funding: a visible track, so an empty bar still reads as a bar. */
+.bar--track { background-color: var(--line); }
+
+/* A sliver of funding still shows. */
+.bar__fill--partial { min-width: 2px; }
+
+/* Still coming in: purple. Exactly met: green. Beyond what was asked: sky blue. */
+.bar__fill--partial { background-color: var(--brand); }
+.bar__fill--fully-funded { background-color: var(--positive); }
+.bar__fill--over-funded { background-color: var(--sky); }
+
+.bar-list__caption {
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
 
 /* ------------------------------------------------------- deadline list --- */
 
