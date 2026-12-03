@@ -76,9 +76,9 @@ export function OverviewPage() {
 
       <section className="panel">
         <div className="panel__head">
-          <h2 className="panel__title">Grants by status</h2>
+          <h2 className="panel__title">Programs</h2>
           <Link className="panel__link" to="/grants">
-            All grants
+            All Programs
           </Link>
         </div>
         <ul className="bar-list">
