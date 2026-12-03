@@ -6,8 +6,8 @@ interface ProgramFunding {
   fillPercent: number;
   /** Beside the name: "92%", "<1%", "(Fully Funded)", or nothing. */
   label: string | null;
-  /** More came in than was asked for. */
-  isOverFunded: boolean;
+  /** Which colour the bar takes. */
+  state: "partial" | "fully-funded" | "over-funded";
 }
 
 /** Money as whole cents, so comparisons can't drift. A missing amount is $0. */
@@ -21,8 +21,8 @@ function toCents(value: DecimalString | null): number {
  *
  * - Nothing requested: there's no share to show, so an empty bar and no label.
  * - Nothing received: an empty bar and no label.
- * - Received at least what was requested: a full bar and "(Fully Funded)";
- *   more than requested also turns the bar green.
+ * - Received exactly what was requested: a full green bar and "(Fully Funded)".
+ * - Received more than requested: the same, but sky blue, so it stands apart.
  * - Otherwise the share, floored so 100% only ever means fully funded, and
  *   "<1%" when money has started coming in but floors to zero.
  */
@@ -31,13 +31,13 @@ function programFunding(grant: Grant): ProgramFunding {
   const received: number = toCents(grant.amountReceived);
 
   if (requested <= 0 || received <= 0) {
-    return { fillPercent: 0, label: null, isOverFunded: false };
+    return { fillPercent: 0, label: null, state: "partial" };
   }
   if (received >= requested) {
     return {
       fillPercent: 100,
       label: "(Fully Funded)",
-      isOverFunded: received > requested,
+      state: received > requested ? "over-funded" : "fully-funded",
     };
   }
 
@@ -46,7 +46,7 @@ function programFunding(grant: Grant): ProgramFunding {
   return {
     fillPercent: percent,
     label: floored < 1 ? "<1%" : `${floored}%`,
-    isOverFunded: false,
+    state: "partial",
   };
 }
 
@@ -71,11 +71,7 @@ export function ProgramFundingList({ programs }: { programs: readonly Grant[] })
             <div className="bar bar--track">
               {funding.fillPercent > 0 ? (
                 <div
-                  className={
-                    funding.isOverFunded
-                      ? "bar__fill bar__fill--over-funded"
-                      : "bar__fill bar__fill--funded"
-                  }
+                  className={`bar__fill bar__fill--${funding.state}`}
                   style={{ width: `${funding.fillPercent}%` }}
                 />
               ) : null}

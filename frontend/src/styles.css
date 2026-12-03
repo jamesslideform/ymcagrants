@@ -25,6 +25,7 @@
   --warn-tint: #fbefd6;
   --overdue: var(--ymca-red-1807, #a92b31);
   --overdue-tint: #f5e0e1;
+  --sky: #38a8e0;
 
   /* Chrome — the deck's calm surface system */
   --ink: #13384a;
@@ -477,11 +478,12 @@ a {
 .bar--track { background-color: var(--line); }
 
 /* A sliver of funding still shows. */
-.bar__fill--funded,
-.bar__fill--over-funded { min-width: 2px; }
+.bar__fill--partial { min-width: 2px; }
 
-.bar__fill--funded { background-color: var(--brand); }
-.bar__fill--over-funded { background-color: var(--positive); }
+/* Still coming in: purple. Exactly met: green. Beyond what was asked: sky blue. */
+.bar__fill--partial { background-color: var(--brand); }
+.bar__fill--fully-funded { background-color: var(--positive); }
+.bar__fill--over-funded { background-color: var(--sky); }
 
 .bar-list__caption {
   margin: 0.375rem 0 0;
