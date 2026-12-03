@@ -802,11 +802,18 @@ a {
   border-bottom: none;
 }
 
+/* Sized to its text, so only the name itself is clickable. */
 .table__primary {
-  display: block;
+  display: inline-block;
   font-weight: 600;
   color: var(--ink);
   text-decoration: none;
+}
+
+.table__secondary {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--muted);
 }
 
 a.table__primary:hover {
