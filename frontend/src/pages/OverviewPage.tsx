@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import { FundingSummary } from "../components/FundingSummary";
 import { PeopleServedSummary } from "../components/PeopleServedSummary";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
-import { formatMoney, formatNumber } from "../format";
+import { formatMoney } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
 import { PEOPLE_SERVED_BY_COUNTY } from "../placeholders/people-served-by-county";
 import type { GrantStatus, OverviewSummary } from "../types";
@@ -74,72 +74,37 @@ export function OverviewPage() {
         <PeopleServedSummary counties={PEOPLE_SERVED_BY_COUNTY} />
       </section>
 
-      <div className="two-column">
-        <section className="panel">
-          <div className="panel__head">
-            <h2 className="panel__title">Grants by status</h2>
-            <Link className="panel__link" to="/grants">
-              All grants
-            </Link>
-          </div>
-          <ul className="bar-list">
-            {statusCounts.map((entry) => (
-              <li key={entry.status} className="bar-list__item">
-                <div className="bar-list__header">
-                  <Link to={`/grants?status=${entry.status}`} className="bar-list__label">
-                    {GRANT_STATUS_LABELS[entry.status]}
-                  </Link>
-                  <span className="bar-list__value">
-                    {entry.count}
-                    <span className="muted muted--inline">
-                      {formatMoney(entry.amountReceived)} received
-                    </span>
+      <section className="panel">
+        <div className="panel__head">
+          <h2 className="panel__title">Grants by status</h2>
+          <Link className="panel__link" to="/grants">
+            All grants
+          </Link>
+        </div>
+        <ul className="bar-list">
+          {statusCounts.map((entry) => (
+            <li key={entry.status} className="bar-list__item">
+              <div className="bar-list__header">
+                <Link to={`/grants?status=${entry.status}`} className="bar-list__label">
+                  {GRANT_STATUS_LABELS[entry.status]}
+                </Link>
+                <span className="bar-list__value">
+                  {entry.count}
+                  <span className="muted muted--inline">
+                    {formatMoney(entry.amountReceived)} received
                   </span>
-                </div>
-                <div className="bar">
-                  <div
-                    className={`bar__fill bar__fill--${entry.status}`}
-                    style={{ width: `${(entry.count / maxStatusCount) * 100}%` }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="panel">
-          <div className="panel__head">
-            <h2 className="panel__title">Outcomes by zip</h2>
-            <Link className="panel__link" to="/outcomes">
-              All outcomes
-            </Link>
-          </div>
-          {data.topZips.length === 0 ? (
-            <p className="muted">No outcomes recorded yet.</p>
-          ) : (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">Zip</th>
-                  <th scope="col">People served</th>
-                  <th scope="col">Outcomes</th>
-                  <th scope="col">Grants</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.topZips.map((row) => (
-                  <tr key={row.zipCode}>
-                    <td className="table__primary">{row.zipCode}</td>
-                    <td>{formatNumber(row.peopleServed)}</td>
-                    <td>{row.outcomeCount}</td>
-                    <td>{row.grantCount}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
-      </div>
+                </span>
+              </div>
+              <div className="bar">
+                <div
+                  className={`bar__fill bar__fill--${entry.status}`}
+                  style={{ width: `${(entry.count / maxStatusCount) * 100}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
