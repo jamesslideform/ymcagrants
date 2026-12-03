@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { api } from "../api/client";
+import { CountyMap } from "../components/CountyMap";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { formatNumber } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
+import { PEOPLE_SERVED_BY_COUNTY } from "../placeholders/people-served-by-county";
 import type { ListResponse, Outcome, OutcomesByZip } from "../types";
 
 type SortColumn = "zipCode" | "peopleServed" | "outcomeCount" | "grantCount";
@@ -135,6 +137,11 @@ export function OutcomesPage() {
           </Link>
         </div>
       </div>
+
+      {/* Placeholder counts until outcomes are recorded by county. */}
+      <section className="panel">
+        <CountyMap counties={PEOPLE_SERVED_BY_COUNTY} />
+      </section>
 
       <section className="panel">
         <div className="panel__head">
