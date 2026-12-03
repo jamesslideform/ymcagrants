@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { api } from "../api/client";
@@ -9,71 +8,15 @@ import { useApiResource } from "../hooks/useApiResource";
 import { PEOPLE_SERVED_BY_COUNTY } from "../placeholders/people-served-by-county";
 import type { ListResponse, Outcome, OutcomesByZip } from "../types";
 
-type SortColumn = "zipCode" | "peopleServed" | "outcomeCount" | "grantCount";
-type SortDirection = "asc" | "desc";
-
-interface SortState {
-  column: SortColumn;
-  direction: SortDirection;
-}
-
-interface ColumnSpec {
-  key: SortColumn;
-  label: string;
-  /** Numbers read best largest-first; a zip code reads best in order. */
-  defaultDirection: SortDirection;
-}
-
-const COLUMNS: readonly ColumnSpec[] = [
-  { key: "zipCode", label: "Zip", defaultDirection: "asc" },
-  { key: "peopleServed", label: "People served", defaultDirection: "desc" },
-  { key: "outcomeCount", label: "Outcomes", defaultDirection: "desc" },
-  { key: "grantCount", label: "Grants", defaultDirection: "desc" },
-];
-
-function compareRows(
-  left: OutcomesByZip,
-  right: OutcomesByZip,
-  column: SortColumn,
-): number {
-  switch (column) {
-    case "zipCode":
-      return left.zipCode.localeCompare(right.zipCode);
-    case "peopleServed":
-      return (left.peopleServed ?? 0) - (right.peopleServed ?? 0);
-    case "outcomeCount":
-      return left.outcomeCount - right.outcomeCount;
-    case "grantCount":
-      return left.grantCount - right.grantCount;
-  }
-}
-
-function sortRows(
-  rows: readonly OutcomesByZip[],
-  sort: SortState,
-): OutcomesByZip[] {
-  const sorted: OutcomesByZip[] = [...rows].sort((left, right) =>
-    compareRows(left, right, sort.column),
-  );
-  return sort.direction === "asc" ? sorted : sorted.reverse();
-}
-
 /**
- * The by-zip rollup from the whiteboard, with the raw records underneath.
+ * People served by county on a map, with the raw records underneath.
  *
- * Clicking a zip filters the records below it; the filter lives in the URL so
- * a filtered view can be shared, matching the grants list. Sorting is local
- * state — it's how someone is reading the table right now, not what they're
- * looking at.
+ * Clicking a record's zip filters the list to that zip; the filter lives in the
+ * URL so a filtered view can be shared, matching the programs list.
  */
 export function OutcomesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedZip: string = searchParams.get("zip") ?? "";
-
-  const [sort, setSort] = useState<SortState>({
-    column: "peopleServed",
-    direction: "desc",
-  });
 
   const byZip = useApiResource<ListResponse<OutcomesByZip>>(
     () => api.getOutcomesByZip(),
@@ -106,21 +49,6 @@ export function OutcomesPage() {
     setSearchParams(next, { replace: true });
   }
 
-  function toggleSort(column: SortColumn): void {
-    setSort((previous) => {
-      if (previous.column === column) {
-        return {
-          column,
-          direction: previous.direction === "asc" ? "desc" : "asc",
-        };
-      }
-      const spec = COLUMNS.find((candidate) => candidate.key === column);
-      return { column, direction: spec?.defaultDirection ?? "desc" };
-    });
-  }
-
-  const rows: OutcomesByZip[] = sortRows(byZip.data?.items ?? [], sort);
-
   return (
     <div className="stack">
       <div className="page-head">
@@ -141,82 +69,6 @@ export function OutcomesPage() {
       {/* Placeholder counts until outcomes are recorded by county. */}
       <section className="panel">
         <CountyMap counties={PEOPLE_SERVED_BY_COUNTY} />
-      </section>
-
-      <section className="panel">
-        <div className="panel__head">
-          <h2 className="panel__title">By zip code</h2>
-          <span className="panel__hint">
-            Click a zip to filter the records below · click a column to sort
-          </span>
-        </div>
-
-        {byZip.isLoading ? <StateMessage title="Loading rollup…" /> : null}
-        {byZip.error ? <ApiErrorMessage error={byZip.error} /> : null}
-
-        {byZip.data && byZip.data.items.length === 0 ? (
-          <p className="muted">No outcomes recorded yet.</p>
-        ) : null}
-
-        {rows.length > 0 ? (
-          <table className="table table--interactive">
-            <thead>
-              <tr>
-                {COLUMNS.map((column) => {
-                  const isSorted: boolean = sort.column === column.key;
-                  return (
-                    <th
-                      key={column.key}
-                      scope="col"
-                      aria-sort={
-                        isSorted
-                          ? sort.direction === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : "none"
-                      }
-                    >
-                      <button
-                        type="button"
-                        className={
-                          isSorted ? "table__sort table__sort--active" : "table__sort"
-                        }
-                        onClick={() => toggleSort(column.key)}
-                      >
-                        {column.label}
-                        <span aria-hidden="true" className="table__sort-arrow">
-                          {isSorted ? (sort.direction === "asc" ? "▲" : "▼") : "↕"}
-                        </span>
-                      </button>
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const isSelected: boolean = row.zipCode === selectedZip;
-                return (
-                  <tr key={row.zipCode} className={isSelected ? "table__row--selected" : ""}>
-                    <td>
-                      <button
-                        type="button"
-                        className="table__filter-link"
-                        aria-pressed={isSelected}
-                        onClick={() => toggleZip(row.zipCode)}
-                      >
-                        {row.zipCode}
-                      </button>
-                    </td>
-                    <td>{formatNumber(row.peopleServed)}</td>
-                    <td>{row.outcomeCount}</td>
-                    <td>{row.grantCount}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        ) : null}
       </section>
 
       <section className="panel">
