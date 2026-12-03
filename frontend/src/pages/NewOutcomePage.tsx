@@ -5,42 +5,64 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError, api } from "../api/client";
 import { Field, SelectField, TextAreaField } from "../components/Field";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
+import { formatNumber } from "../format";
+import { EAST_TENNESSEE } from "../geo/east-tennessee";
 import { useApiResource } from "../hooks/useApiResource";
-import type { Grant, ListResponse, OutcomeInput } from "../types";
+import type { Grant, ListResponse, OutcomeInput, PeopleServedByCounty } from "../types";
+
+/*
+ * What the current backend can store, and what it can't yet.
+ *
+ * The backend keeps one outcome with one people-served count and requires a
+ * zip code; it has no county breakdown or goal. Until the new backend lands,
+ * the form saves the sum of the county entries, sends a fixed zip code, and
+ * keeps the county breakdown and goal on screen only.
+ */
+
+/** Sent with every outcome so the backend's zip-code check passes. */
+const DEFAULT_ZIP_CODE = "37902";
+
+const COUNTY_OPTIONS = EAST_TENNESSEE.map((county) => ({ value: county, label: county }));
 
 interface OutcomeFormState {
   grantId: string;
-  zipCode: string;
+  county: string;
   peopleServed: string;
-  socialStatus: string;
   descriptionOfFunding: string;
+  goal: string;
   result: string;
 }
 
-function optionalText(value: string): string | null {
+/** A positive whole number, typed as text: "412" yes; "4.5", "-3", "0" no. */
+function parseWholeNumber(value: string): number | null {
   const trimmed: string = value.trim();
-  return trimmed === "" ? null : trimmed;
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const parsed: number = Number(trimmed);
+  return parsed > 0 && Number.isSafeInteger(parsed) ? parsed : null;
 }
 
-function toOutcomeInput(form: OutcomeFormState): OutcomeInput {
-  const peopleServed: number = Number(form.peopleServed.trim());
-
-  return {
-    grantId: form.grantId,
-    zipCode: form.zipCode.trim(),
-    peopleServed:
-      form.peopleServed.trim() === "" || !Number.isFinite(peopleServed)
-        ? null
-        : peopleServed,
-    socialStatus: optionalText(form.socialStatus),
-    descriptionOfFunding: optionalText(form.descriptionOfFunding),
-    result: optionalText(form.result),
-  };
+/** Adding a county that's already listed adds to its existing line. */
+function addEntry(
+  entries: readonly PeopleServedByCounty[],
+  county: string,
+  peopleServed: number,
+): PeopleServedByCounty[] {
+  const existing = entries.find((entry) => entry.county === county);
+  if (!existing) {
+    return [...entries, { county, peopleServed }];
+  }
+  return entries.map((entry) =>
+    entry.county === county
+      ? { county, peopleServed: entry.peopleServed + peopleServed }
+      : entry,
+  );
 }
 
 /**
- * Record an outcome. Reached either standalone or from a grant, in which case
- * the grant is already chosen.
+ * Record an outcome. Reached either standalone or from a program, in which
+ * case the program is already chosen.
  */
 export function NewOutcomePage() {
   const { grantId } = useParams<{ grantId: string }>();
@@ -50,12 +72,13 @@ export function NewOutcomePage() {
 
   const [form, setForm] = useState<OutcomeFormState>({
     grantId: grantId ?? "",
-    zipCode: "",
+    county: "",
     peopleServed: "",
-    socialStatus: "",
     descriptionOfFunding: "",
+    goal: "",
     result: "",
   });
+  const [entries, setEntries] = useState<PeopleServedByCounty[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<ApiError | null>(null);
 
@@ -65,18 +88,53 @@ export function NewOutcomePage() {
     label: `${grant.name} · ${grant.funder}`,
   }));
 
+  const pendingCount: number | null = parseWholeNumber(form.peopleServed);
+  const canAddCounty: boolean = form.county !== "" && pendingCount !== null;
+  const totalServed: number = entries.reduce((sum, entry) => sum + entry.peopleServed, 0);
+
+  // Every field has to be filled before an outcome can be saved.
+  const canSave: boolean =
+    form.grantId !== "" &&
+    entries.length > 0 &&
+    form.descriptionOfFunding.trim() !== "" &&
+    form.goal.trim() !== "" &&
+    form.result.trim() !== "";
+
   function handleChange(name: string, value: string): void {
     setForm((previous) => ({ ...previous, [name]: value }));
   }
 
+  function handleAddCounty(): void {
+    if (!canAddCounty || pendingCount === null) {
+      return;
+    }
+    setEntries((previous) => addEntry(previous, form.county, pendingCount));
+    setForm((previous) => ({ ...previous, county: "", peopleServed: "" }));
+  }
+
+  function handleRemoveCounty(county: string): void {
+    setEntries((previous) => previous.filter((entry) => entry.county !== county));
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (!canSave) {
+      return;
+    }
     setIsSaving(true);
     setSaveError(null);
 
+    const outcome: OutcomeInput = {
+      grantId: form.grantId,
+      zipCode: DEFAULT_ZIP_CODE,
+      peopleServed: totalServed,
+      descriptionOfFunding: form.descriptionOfFunding.trim(),
+      result: form.result.trim(),
+    };
+
     try {
-      await api.createOutcome(toOutcomeInput(form));
-      navigate(form.grantId === "" ? "/outcomes" : `/grants/${form.grantId}`);
+      await api.createOutcome(outcome);
+      navigate(`/grants/${form.grantId}`);
     } catch (caught) {
       setSaveError(
         caught instanceof ApiError
@@ -92,7 +150,7 @@ export function NewOutcomePage() {
       <nav className="breadcrumb" aria-label="Breadcrumb">
         {isGrantFixed ? (
           <>
-            <Link to={`/grants/${grantId}`}>Grant</Link>
+            <Link to={`/grants/${grantId}`}>Program</Link>
             <span aria-hidden="true"> / </span>
           </>
         ) : (
@@ -115,28 +173,27 @@ export function NewOutcomePage() {
 
       <section className="panel">
         {grants.error ? <ApiErrorMessage error={grants.error} /> : null}
-        {grants.isLoading ? <StateMessage title="Loading grants…" /> : null}
+        {grants.isLoading ? <StateMessage title="Loading programs…" /> : null}
 
         <form onSubmit={handleSubmit}>
-          <div className="field-grid">
+          <div className="field-grid outcome-form__counties">
             <SelectField
-              label="Grant"
+              label="Program"
               name="grantId"
               value={form.grantId}
               options={grantOptions}
               onChange={handleChange}
               required
-              placeholder="Select a grant…"
-              hint={isGrantFixed ? "Pre-filled from the grant you came from" : undefined}
+              placeholder="Select a program…"
+              hint={isGrantFixed ? "Pre-filled from the program you came from" : undefined}
             />
-            <Field
-              label="Locale"
-              name="zipCode"
-              value={form.zipCode}
+            <SelectField
+              label="County"
+              name="county"
+              value={form.county}
+              options={COUNTY_OPTIONS}
               onChange={handleChange}
-              required
-              placeholder="37902"
-              hint="Zip code — what the by-zip rollup groups on"
+              placeholder="Select a county…"
             />
             <Field
               label="People served"
@@ -145,36 +202,97 @@ export function NewOutcomePage() {
               value={form.peopleServed}
               onChange={handleChange}
               placeholder="412"
-            />
-            <Field
-              label="Social status"
-              name="socialStatus"
-              value={form.socialStatus}
-              onChange={handleChange}
-              placeholder="youth 6-12"
-              hint="A category, never an individual"
+              hint="Whole numbers only"
             />
           </div>
 
-          <div className="field-grid">
+          <div className="outcome-form__add">
+            <button
+              type="button"
+              className="button"
+              disabled={!canAddCounty}
+              onClick={handleAddCounty}
+            >
+              Add county and People Served
+            </button>
+          </div>
+
+          {entries.length > 0 ? (
+            <div className="outcome-form__entries">
+              <h2 className="panel__title">County Entries</h2>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th scope="col">County</th>
+                    <th scope="col">People served</th>
+                    <th scope="col">
+                      <span className="visually-hidden">Remove</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {entries.map((entry) => (
+                    <tr key={entry.county}>
+                      <td>{entry.county}</td>
+                      <td>{formatNumber(entry.peopleServed)}</td>
+                      <td className="outcome-form__remove-cell">
+                        <button
+                          type="button"
+                          className="link-button"
+                          onClick={() => handleRemoveCounty(entry.county)}
+                          aria-label={`Remove ${entry.county}`}
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total</th>
+                    <td>{formatNumber(totalServed)}</td>
+                    <td />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          ) : null}
+
+          <div className="field-grid field-grid--full outcome-form__details">
             <TextAreaField
               label="Description of funding"
               name="descriptionOfFunding"
               value={form.descriptionOfFunding}
               onChange={handleChange}
+              required
               placeholder="After-school programming at the downtown branch"
+            />
+            <TextAreaField
+              label="Goal"
+              name="goal"
+              value={form.goal}
+              onChange={handleChange}
+              required
+              rows={2}
+              placeholder="Serve 350 youth by the third quarter"
             />
             <TextAreaField
               label="Result"
               name="result"
               value={form.result}
               onChange={handleChange}
+              required
               placeholder="Met the target of 350 by the third quarter"
             />
           </div>
 
           <div className="form-actions">
-            <button type="submit" className="button button--primary" disabled={isSaving}>
+            <button
+              type="submit"
+              className="button button--primary"
+              disabled={!canSave || isSaving}
+            >
               {isSaving ? "Saving…" : "Save outcome"}
             </button>
             <Link className="button" to={isGrantFixed ? `/grants/${grantId}` : "/outcomes"}>

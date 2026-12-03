@@ -1088,6 +1088,52 @@ code {
   font-size: 0.875em;
 }
 
+/* One full-width column; wide fields don't span past it. */
+.field-grid--full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.field-grid--full .field--wide {
+  grid-column: auto;
+}
+
+/* Record-an-outcome form: program, county, and people served in a row. */
+.outcome-form__counties {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 640px) {
+  .outcome-form__counties {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The add button sits under People served, at the end of the row. */
+.outcome-form__add {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.outcome-form__entries {
+  margin-top: 1.25rem;
+}
+
+.outcome-form__entries tfoot th,
+.outcome-form__entries tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--line);
+  border-bottom: none;
+}
+
+.outcome-form__remove-cell {
+  text-align: right;
+}
+
+.outcome-form__details {
+  margin-top: 1.25rem;
+}
+
 /* One narrow column, top to bottom — the new-program form layout. */
 .field-grid--single {
   grid-template-columns: minmax(0, 360px);
