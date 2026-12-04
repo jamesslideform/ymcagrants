@@ -35,6 +35,17 @@ export function peopleServedByCounty(
   return [...sorted.slice(0, MAX_NAMED_COUNTIES), { county: "Other", peopleServed: rest }];
 }
 
+/** Total people served per program, keyed by programId. */
+export function peopleServedByProgram(
+  outcomes: readonly ProgramOutcome[],
+): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const outcome of outcomes) {
+    totals.set(outcome.programId, (totals.get(outcome.programId) ?? 0) + outcome.peopleServed);
+  }
+  return totals;
+}
+
 /** One Outcomes-table row per outcome: initiative, logo, description, goal, result. */
 export function toOutcomeRows(outcomes: readonly ProgramOutcome[]): OutcomeType[] {
   return outcomes.map((outcome) => ({

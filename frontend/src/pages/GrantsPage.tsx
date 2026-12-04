@@ -4,7 +4,8 @@ import { api } from "../api/client";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { formatMoney, formatNumber } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
-import type { ListResponse, Program } from "../types";
+import { peopleServedByProgram } from "../outcome-totals";
+import type { ListResponse, Program, ProgramOutcome } from "../types";
 
 /**
  * Every program, searchable by name or funder. The search lives in the URL so
@@ -18,6 +19,11 @@ export function GrantsPage() {
     () => api.listPrograms({ q: query === "" ? undefined : query }),
     [query],
   );
+  // Loaded once: the search narrows programs, not what each has served.
+  const outcomes = useApiResource<ListResponse<ProgramOutcome>>(() =>
+    api.listProgramOutcomes(),
+  );
+  const totalServed: Map<string, number> = peopleServedByProgram(outcomes.data?.items ?? []);
 
   function setParam(key: string, value: string): void {
     const next = new URLSearchParams(searchParams);
@@ -83,8 +89,13 @@ export function GrantsPage() {
                 </td>
                 <td>{formatMoney(program.amountRequested)}</td>
                 <td>{formatMoney(program.amountReceived)}</td>
-                {/* Outcomes aren't on v2 yet, so nothing has been served. */}
-                <td>{formatNumber(0)}</td>
+                <td>
+                  {outcomes.data
+                    ? formatNumber(totalServed.get(program.programId) ?? 0)
+                    : outcomes.error
+                      ? "—"
+                      : "…"}
+                </td>
               </tr>
             ))}
           </tbody>

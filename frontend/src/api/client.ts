@@ -159,6 +159,13 @@ export const api = {
     return request<Program>("/v2/programs", { method: "POST", body: program });
   },
 
+  /** Every outcome, newest first; `programId` narrows it to one program. */
+  listProgramOutcomes(
+    filters: { programId?: string } = {},
+  ): Promise<ListResponse<ProgramOutcome>> {
+    return request<ListResponse<ProgramOutcome>>("/v2/outcomes", { query: { ...filters } });
+  },
+
   /** Record an outcome against a program. Every field is required. */
   createProgramOutcome(outcome: ProgramOutcomeInput): Promise<ProgramOutcome> {
     return request<ProgramOutcome>("/v2/outcomes", { method: "POST", body: outcome });
