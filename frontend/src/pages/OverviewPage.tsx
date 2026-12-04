@@ -7,18 +7,24 @@ import { ProgramFundingList } from "../components/ProgramFundingList";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { useApiResource } from "../hooks/useApiResource";
 import { PEOPLE_SERVED_BY_COUNTY } from "../placeholders/people-served-by-county";
-import type { Grant, ListResponse, OverviewSummary } from "../types";
+import type { DecimalString, ListResponse, Program } from "../types";
+
+/** Adds money in whole cents, so totals don't pick up floating-point drift. */
+function sumMoney(values: readonly DecimalString[]): DecimalString {
+  const cents: number = values.reduce((sum, value) => sum + Math.round(Number(value) * 100), 0);
+  return (cents / 100).toFixed(2);
+}
 
 /**
  * Kelly's landing page: where the money is, who it reached, and how far each
  * program is toward the funding it asked for.
  */
 export function OverviewPage() {
-  const { data, error, isLoading } = useApiResource<OverviewSummary>(() =>
-    api.getOverview(),
+  // Every program from the v2 API, newest first. The funding totals and the
+  // Programs bars are both worked out from this one list.
+  const { data, error, isLoading } = useApiResource<ListResponse<Program>>(() =>
+    api.listPrograms(),
   );
-  // Every program, newest first — the same list the Programs page shows.
-  const programs = useApiResource<ListResponse<Grant>>(() => api.listGrants());
 
   if (isLoading) {
     return <StateMessage title="Loading the overview…" />;
@@ -30,13 +36,15 @@ export function OverviewPage() {
     return <StateMessage title="No data yet" />;
   }
 
+  const programs: readonly Program[] = data.items;
+
   return (
     <div className="stack">
       <div className="page-head">
         <div>
           <h1 className="page-head__title">Overview</h1>
           <p className="page-head__subtitle">
-            {data.grantCount} grants tracked · {data.outcomeCount} outcomes recorded
+            {programs.length} {programs.length === 1 ? "program" : "programs"} tracked
           </p>
         </div>
         <div className="page-head__actions">
@@ -51,8 +59,8 @@ export function OverviewPage() {
 
       <section className="tile-row">
         <FundingSummary
-          totalRequested={data.totalRequested}
-          totalReceived={data.totalReceived}
+          totalRequested={sumMoney(programs.map((program) => program.amountRequested))}
+          totalReceived={sumMoney(programs.map((program) => program.amountReceived))}
         />
         <PeopleServedSummary counties={PEOPLE_SERVED_BY_COUNTY} />
       </section>
@@ -64,9 +72,7 @@ export function OverviewPage() {
             All Programs
           </Link>
         </div>
-        {programs.isLoading ? <StateMessage title="Loading programs…" /> : null}
-        {programs.error ? <ApiErrorMessage error={programs.error} /> : null}
-        {programs.data ? <ProgramFundingList programs={programs.data.items} /> : null}
+        <ProgramFundingList programs={programs} />
       </section>
     </div>
   );

@@ -1,5 +1,5 @@
 import { formatMoney } from "../format";
-import type { DecimalString, Grant } from "../types";
+import type { DecimalString, Program } from "../types";
 
 interface ProgramFunding {
   /** How much of the bar to fill, 0–100. */
@@ -26,9 +26,9 @@ function toCents(value: DecimalString | null): number {
  * - Otherwise the share, floored so 100% only ever means fully funded, and
  *   "<1%" when money has started coming in but floors to zero.
  */
-function programFunding(grant: Grant): ProgramFunding {
-  const requested: number = toCents(grant.amountRequested);
-  const received: number = toCents(grant.amountReceived);
+function programFunding(program: Program): ProgramFunding {
+  const requested: number = toCents(program.amountRequested);
+  const received: number = toCents(program.amountReceived);
 
   if (requested <= 0 || received <= 0) {
     return { fillPercent: 0, label: null, state: "partial" };
@@ -51,7 +51,7 @@ function programFunding(grant: Grant): ProgramFunding {
 }
 
 /** One bar per program: how much of what it asked for has come in. */
-export function ProgramFundingList({ programs }: { programs: readonly Grant[] }) {
+export function ProgramFundingList({ programs }: { programs: readonly Program[] }) {
   if (programs.length === 0) {
     return <p className="muted">No programs yet.</p>;
   }
@@ -61,7 +61,7 @@ export function ProgramFundingList({ programs }: { programs: readonly Grant[] })
       {programs.map((program) => {
         const funding: ProgramFunding = programFunding(program);
         return (
-          <li key={program.grantId} className="bar-list__item">
+          <li key={program.programId} className="bar-list__item">
             <div className="bar-list__header">
               <span className="bar-list__label">{program.name}</span>
               {funding.label ? (
