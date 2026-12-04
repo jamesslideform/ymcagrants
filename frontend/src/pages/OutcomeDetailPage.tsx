@@ -40,16 +40,21 @@ export function OutcomeDetailPage() {
 
   return (
     <div className="stack">
-      <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link to="/outcomes">Outcomes</Link>
-        <span aria-hidden="true"> / </span>
-        <span>{outcome.initiative}</span>
-      </nav>
-
-      <div className="page-head">
-        <div>
+      {/* Breadcrumb and title on the left; the logo beside them, level with the breadcrumb. */}
+      <div className="outcome-detail__header">
+        <div className="outcome-detail__heading">
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            <Link to="/outcomes">Outcomes</Link>
+            <span aria-hidden="true"> / </span>
+            <span>{outcome.initiative}</span>
+          </nav>
           <h1 className="page-head__title">{outcome.initiative}</h1>
         </div>
+        <img
+          className="outcome-detail__logo"
+          src={outcome.logoUrl}
+          alt={`${outcome.initiative} logo`}
+        />
       </div>
     </div>
   );

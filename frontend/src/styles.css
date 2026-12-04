@@ -943,6 +943,33 @@ a {
   background-color: transparent;
 }
 
+/* An outcome's page header: breadcrumb and title left, logo right, tops level. */
+.outcome-detail__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap-lg);
+}
+
+.outcome-detail__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* An outcome's initiative logo, at the right of its page header. */
+.outcome-detail__logo {
+  flex: none;
+  width: 150px;
+  height: 150px;
+  padding: 0.5rem;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+}
+
 /* A linked initiative reads as a link: brand purple, underlined on hover. */
 .outcome-table .outcome-table__type .table__primary {
   color: var(--brand);
