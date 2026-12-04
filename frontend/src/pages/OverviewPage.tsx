@@ -6,8 +6,8 @@ import { PeopleServedSummary } from "../components/PeopleServedSummary";
 import { ProgramFundingList } from "../components/ProgramFundingList";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { useApiResource } from "../hooks/useApiResource";
-import { PEOPLE_SERVED_BY_COUNTY } from "../placeholders/people-served-by-county";
-import type { DecimalString, ListResponse, Program } from "../types";
+import { peopleServedByCounty } from "../outcome-totals";
+import type { DecimalString, ListResponse, Program, ProgramOutcome } from "../types";
 
 /** Adds money in whole cents, so totals don't pick up floating-point drift. */
 function sumMoney(values: readonly DecimalString[]): DecimalString {
@@ -25,14 +25,19 @@ export function OverviewPage() {
   const { data, error, isLoading } = useApiResource<ListResponse<Program>>(() =>
     api.listPrograms(),
   );
+  // Every outcome, added up by county for the People Served pie.
+  const outcomes = useApiResource<ListResponse<ProgramOutcome>>(() =>
+    api.listProgramOutcomes(),
+  );
 
-  if (isLoading) {
+  if (isLoading || outcomes.isLoading) {
     return <StateMessage title="Loading the overview…" />;
   }
-  if (error) {
-    return <ApiErrorMessage error={error} />;
+  const loadError = error ?? outcomes.error;
+  if (loadError) {
+    return <ApiErrorMessage error={loadError} />;
   }
-  if (!data) {
+  if (!data || !outcomes.data) {
     return <StateMessage title="No data yet" />;
   }
 
@@ -62,7 +67,7 @@ export function OverviewPage() {
           totalRequested={sumMoney(programs.map((program) => program.amountRequested))}
           totalReceived={sumMoney(programs.map((program) => program.amountReceived))}
         />
-        <PeopleServedSummary counties={PEOPLE_SERVED_BY_COUNTY} />
+        <PeopleServedSummary counties={peopleServedByCounty(outcomes.data.items)} />
       </section>
 
       <section className="panel">
