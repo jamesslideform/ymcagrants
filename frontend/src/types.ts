@@ -94,6 +94,52 @@ export interface GrantWithOutcomes extends Grant {
   outcomes: Outcome[];
 }
 
+// ---------------------------------------------------------------------------
+// v2 API (/api/v2). "Program" replaces "grant"; these sit beside the grant
+// types until every page has moved over.
+// ---------------------------------------------------------------------------
+
+/** A program as the v2 API returns it. */
+export interface Program {
+  programId: string;
+  name: string;
+  funder: string;
+  startDate: IsoDate;
+  durationMonths: number;
+  amountRequested: DecimalString;
+  amountReceived: DecimalString;
+  createdAt: string;
+}
+
+/** What POST /api/v2/programs accepts. Every field is required. */
+export type ProgramInput = Omit<Program, "programId" | "createdAt">;
+
+/** People served in one county, as one line of an outcome. */
+export interface CountyEntry {
+  county: string;
+  peopleServed: number;
+}
+
+/** An outcome as the v2 API will return it. Every field is filled. */
+export interface ProgramOutcome {
+  outcomeId: string;
+  programId: string;
+  initiative: string;
+  logoUrl: string;
+  description: string;
+  goal: string;
+  result: string;
+  countyEntries: CountyEntry[];
+  /** Total of countyEntries, worked out by the backend. */
+  peopleServed: number;
+  createdAt: string;
+}
+
+/** GET /api/v2/programs/:programId. Outcomes are [] until they're on v2. */
+export interface ProgramWithOutcomes extends Program {
+  outcomes: ProgramOutcome[];
+}
+
 /**
  * People served in one county. Not in the API contract yet — the overview's
  * People Served chart reads it from src/placeholders until the backend

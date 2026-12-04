@@ -5,87 +5,50 @@ import { Link, useNavigate } from "react-router-dom";
 import { ApiError, api } from "../api/client";
 import { Field } from "../components/Field";
 import { ApiErrorMessage } from "../components/StateMessage";
-import type { Grant, GrantInput } from "../types";
+import type { Program, ProgramInput } from "../types";
 
-interface GrantFormState {
+interface ProgramFormState {
   name: string;
   funder: string;
   startDate: string;
-  lengthMonths: string;
+  durationMonths: string;
   amountRequested: string;
   amountReceived: string;
 }
 
-const EMPTY_FORM: GrantFormState = {
+const EMPTY_FORM: ProgramFormState = {
   name: "",
   funder: "",
   startDate: "",
-  lengthMonths: "",
+  durationMonths: "",
   amountRequested: "",
   amountReceived: "",
 };
 
-/** A blank input means "not known yet", which is a legal partial record. */
-function optionalText(value: string): string | null {
-  const trimmed: string = value.trim();
-  return trimmed === "" ? null : trimmed;
-}
-
-function optionalNumber(value: string): number | null {
-  const trimmed: string = value.trim();
-  if (trimmed === "") {
-    return null;
-  }
-  const parsed: number = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-/*
- * Placeholders for fields the form no longer asks for. The backend and the
- * overview still use them, so the form fills them in. Temporary until the form
- * is redesigned.
- */
-
-/** Status for every new program; it counts toward the overview's active totals. */
-const DEFAULT_STATUS = "active";
-
-/** "YYYY-MM-DD" on the local calendar, so an evening entry isn't dated tomorrow. */
-function toLocalIsoDate(date: Date): string {
-  const month: string = String(date.getMonth() + 1).padStart(2, "0");
-  const day: string = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
 /**
- * Report due date: six months from today. The day is clamped to the end of the
- * target month, so Aug 31 becomes Feb 28/29 rather than Mar 3.
+ * Every field is required. The form only checks that nothing is blank; the
+ * API checks the formats (a real date, whole months, money like "50000.00")
+ * and its message is shown if one is off.
  */
-function reportDueDatePlaceholder(today: Date = new Date()): string {
-  const targetMonth: number = today.getMonth() + 6;
-  const lastDayOfTarget: number = new Date(today.getFullYear(), targetMonth + 1, 0).getDate();
-  return toLocalIsoDate(
-    new Date(today.getFullYear(), targetMonth, Math.min(today.getDate(), lastDayOfTarget)),
-  );
+function isComplete(form: ProgramFormState): boolean {
+  return Object.values(form).every((value) => value.trim() !== "");
 }
 
-function toGrantInput(form: GrantFormState): GrantInput {
+function toProgramInput(form: ProgramFormState): ProgramInput {
   return {
     name: form.name.trim(),
     funder: form.funder.trim(),
-    status: DEFAULT_STATUS,
-    submissionDate: toLocalIsoDate(new Date()),
-    startDate: optionalText(form.startDate),
-    lengthMonths: optionalNumber(form.lengthMonths),
-    dueDate: reportDueDatePlaceholder(),
-    amountRequested: optionalText(form.amountRequested),
-    amountReceived: optionalText(form.amountReceived),
+    startDate: form.startDate,
+    durationMonths: Number(form.durationMonths.trim()),
+    amountRequested: form.amountRequested.trim(),
+    amountReceived: form.amountReceived.trim(),
   };
 }
 
-/** Add a grant, then land on its detail page. */
+/** Add a program through the v2 API, then land on its detail page. */
 export function NewGrantPage() {
   const navigate = useNavigate();
-  const [form, setForm] = useState<GrantFormState>(EMPTY_FORM);
+  const [form, setForm] = useState<ProgramFormState>(EMPTY_FORM);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<ApiError | null>(null);
 
@@ -95,12 +58,15 @@ export function NewGrantPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (!isComplete(form)) {
+      return;
+    }
     setIsSaving(true);
     setSaveError(null);
 
     try {
-      const created: Grant = await api.createGrant(toGrantInput(form));
-      navigate(`/grants/${created.grantId}`);
+      const created: Program = await api.createProgram(toProgramInput(form));
+      navigate(`/grants/${created.programId}`);
     } catch (caught) {
       setSaveError(
         caught instanceof ApiError
@@ -123,7 +89,7 @@ export function NewGrantPage() {
         <div>
           <h1 className="page-head__title">New Program</h1>
           <p className="page-head__subtitle">
-            Only the name and funder are required — fill in the rest as it arrives.
+            All fields are required.
           </p>
         </div>
       </div>
@@ -149,6 +115,7 @@ export function NewGrantPage() {
             />
             <Field
               label="Start Date"
+              required
               name="startDate"
               type="date"
               value={form.startDate}
@@ -156,15 +123,17 @@ export function NewGrantPage() {
             />
             <Field
               label="Program Duration"
-              name="lengthMonths"
+              name="durationMonths"
               type="number"
-              value={form.lengthMonths}
+              required
+              value={form.durationMonths}
               onChange={handleChange}
               placeholder="12"
               hint="Months"
             />
             <Field
               label="Amount Requested"
+              required
               name="amountRequested"
               value={form.amountRequested}
               onChange={handleChange}
@@ -172,16 +141,17 @@ export function NewGrantPage() {
             />
             <Field
               label="Amount Received"
+              required
               name="amountReceived"
               value={form.amountReceived}
               onChange={handleChange}
               placeholder="48000.00"
-              hint="Leave blank until the award lands"
+              hint="Enter 0 until the award lands"
             />
           </div>
 
           <div className="form-actions">
-            <button type="submit" className="button button--primary" disabled={isSaving}>
+            <button type="submit" className="button button--primary" disabled={!isComplete(form) || isSaving}>
               {isSaving ? "Saving…" : "Save Program"}
             </button>
             <Link className="button" to="/grants">

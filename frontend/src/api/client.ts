@@ -1,5 +1,5 @@
 /**
- * Typed client for the API in docs/api-contract.md.
+ * Typed client for the API in docs/api-contract.md, plus the v2 program calls.
  *
  * Unset VITE_API_BASE_URL means "/api", which is either the Vite dev proxy to
  * the real backend or the stub in src/mocks, depending on VITE_API_MODE.
@@ -15,6 +15,9 @@ import type {
   OutcomeInput,
   OutcomesByZip,
   OverviewSummary,
+  Program,
+  ProgramInput,
+  ProgramWithOutcomes,
 } from "../types";
 
 const baseUrl: string = import.meta.env.VITE_API_BASE_URL ?? "/api";
@@ -136,5 +139,21 @@ export const api = {
 
   getOutcomesByZip(): Promise<ListResponse<OutcomesByZip>> {
     return request<ListResponse<OutcomesByZip>>("/outcomes/by-zip");
+  },
+
+  // v2 (/api/v2) — programs replace grants. Live API only: the stub doesn't
+  // answer these paths.
+
+  /** Every program, newest first. `q` searches name and funder. */
+  listPrograms(filters: { q?: string } = {}): Promise<ListResponse<Program>> {
+    return request<ListResponse<Program>>("/v2/programs", { query: { ...filters } });
+  },
+
+  getProgram(programId: string): Promise<ProgramWithOutcomes> {
+    return request<ProgramWithOutcomes>(`/v2/programs/${programId}`);
+  },
+
+  createProgram(program: ProgramInput): Promise<Program> {
+    return request<Program>("/v2/programs", { method: "POST", body: program });
   },
 };
