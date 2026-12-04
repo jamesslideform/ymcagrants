@@ -1,0 +1,47 @@
+/**
+ * Turns v2 outcomes into what the charts and tables draw. Shared by every page
+ * that shows outcomes, so they all add things up the same way.
+ */
+
+import type { OutcomeType, PeopleServedByCounty, ProgramOutcome } from "./types";
+
+/** More slices than this and a pie stops being readable; the rest become "Other". */
+const MAX_NAMED_COUNTIES = 6;
+
+/**
+ * People served per county across the given outcomes, largest first. Beyond
+ * the six largest counties, the remainder is one "Other" slice.
+ */
+export function peopleServedByCounty(
+  outcomes: readonly ProgramOutcome[],
+): PeopleServedByCounty[] {
+  const totals = new Map<string, number>();
+  for (const outcome of outcomes) {
+    for (const entry of outcome.countyEntries) {
+      totals.set(entry.county, (totals.get(entry.county) ?? 0) + entry.peopleServed);
+    }
+  }
+
+  const sorted: PeopleServedByCounty[] = [...totals]
+    .map(([county, peopleServed]) => ({ county, peopleServed }))
+    .sort((a, b) => b.peopleServed - a.peopleServed);
+
+  if (sorted.length <= MAX_NAMED_COUNTIES) {
+    return sorted;
+  }
+  const rest: number = sorted
+    .slice(MAX_NAMED_COUNTIES)
+    .reduce((sum, row) => sum + row.peopleServed, 0);
+  return [...sorted.slice(0, MAX_NAMED_COUNTIES), { county: "Other", peopleServed: rest }];
+}
+
+/** One Outcomes-table row per outcome: initiative, logo, description, goal, result. */
+export function toOutcomeRows(outcomes: readonly ProgramOutcome[]): OutcomeType[] {
+  return outcomes.map((outcome) => ({
+    type: outcome.initiative,
+    logo: outcome.logoUrl,
+    description: outcome.description,
+    goal: outcome.goal,
+    result: outcome.result,
+  }));
+}

@@ -7,10 +7,22 @@ import type { OutcomeType } from "../types";
 export function OutcomeTable({
   outcomes,
   title = "Outcomes",
+  emptyMessage = "No outcomes recorded yet.",
 }: {
   outcomes: readonly OutcomeType[];
   title?: string;
+  /** Shown instead of the table when there are no outcomes. */
+  emptyMessage?: string;
 }) {
+  if (outcomes.length === 0) {
+    return (
+      <section className="panel">
+        <h2 className="panel__title">{title}</h2>
+        <p className="muted">{emptyMessage}</p>
+      </section>
+    );
+  }
+
   return (
     <section className="panel">
       <h2 className="panel__title">{title}</h2>
@@ -28,8 +40,9 @@ export function OutcomeTable({
           </tr>
         </thead>
         <tbody>
-          {outcomes.map((outcome) => (
-            <tr key={outcome.type}>
+          {/* Position as key: two outcomes can share an initiative. */}
+          {outcomes.map((outcome, index) => (
+            <tr key={index}>
               <td className="outcome-table__logo-cell">
                 {/* Decorative: the type is named in the next cell. */}
                 <img className="outcome-table__logo" src={outcome.logo} alt="" />
