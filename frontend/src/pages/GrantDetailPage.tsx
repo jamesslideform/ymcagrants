@@ -9,7 +9,7 @@ import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { useApiResource } from "../hooks/useApiResource";
 import { OUTCOME_TYPES } from "../placeholders/outcome-types";
 import { PEOPLE_SERVED_BY_COUNTY } from "../placeholders/people-served-by-county";
-import type { GrantWithOutcomes, OutcomeType } from "../types";
+import type { OutcomeType, ProgramWithOutcomes } from "../types";
 
 /** The outcome rows every program shows for now, in this order. */
 const SAMPLE_OUTCOMES: readonly OutcomeType[] = [
@@ -28,8 +28,9 @@ const SAMPLE_OUTCOMES: readonly OutcomeType[] = [
 export function GrantDetailPage() {
   const { grantId } = useParams<{ grantId: string }>();
 
-  const { data, error, isLoading } = useApiResource<GrantWithOutcomes>(
-    () => api.getGrant(grantId ?? ""),
+  // The route still says /grants/:grantId; the id is a v2 programId.
+  const { data, error, isLoading } = useApiResource<ProgramWithOutcomes>(
+    () => api.getProgram(grantId ?? ""),
     [grantId],
   );
 
@@ -70,7 +71,7 @@ export function GrantDetailPage() {
         <div className="page-head__actions">
           <Link
             className="button button--primary"
-            to={`/grants/${data.grantId}/outcomes/new`}
+            to={`/grants/${data.programId}/outcomes/new`}
           >
             Record outcome
           </Link>
@@ -80,12 +81,12 @@ export function GrantDetailPage() {
       {/* Funding, people served, and schedule, side by side. */}
       <section className="detail-charts">
         <FundingSummary
-          totalRequested={data.amountRequested ?? "0"}
-          totalReceived={data.amountReceived ?? "0"}
+          totalRequested={data.amountRequested}
+          totalReceived={data.amountReceived}
         />
         {/* Placeholder until outcomes are recorded by county. */}
         <PeopleServedSummary counties={PEOPLE_SERVED_BY_COUNTY} />
-        <ProgramScheduleSummary startDate={data.startDate} lengthMonths={data.lengthMonths} />
+        <ProgramScheduleSummary startDate={data.startDate} lengthMonths={data.durationMonths} />
       </section>
 
       {/* Static sample rows until outcomes record their own type and goal. */}

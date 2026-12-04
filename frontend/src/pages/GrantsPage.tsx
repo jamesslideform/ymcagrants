@@ -4,19 +4,7 @@ import { api } from "../api/client";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { formatMoney, formatNumber } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
-import type { Grant, ListResponse, Outcome } from "../types";
-
-/** People served per program, summed from the outcomes recorded against it. */
-function totalServedByProgram(outcomes: readonly Outcome[]): Map<string, number> {
-  const totals = new Map<string, number>();
-  for (const outcome of outcomes) {
-    totals.set(
-      outcome.grantId,
-      (totals.get(outcome.grantId) ?? 0) + (outcome.peopleServed ?? 0),
-    );
-  }
-  return totals;
-}
+import type { ListResponse, Program } from "../types";
 
 /**
  * Every program, searchable by name or funder. The search lives in the URL so
@@ -26,13 +14,10 @@ export function GrantsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const query: string = searchParams.get("q") ?? "";
 
-  const { data, error, isLoading } = useApiResource<ListResponse<Grant>>(
-    () => api.listGrants({ q: query === "" ? undefined : query }),
+  const { data, error, isLoading } = useApiResource<ListResponse<Program>>(
+    () => api.listPrograms({ q: query === "" ? undefined : query }),
     [query],
   );
-  // Loaded once: the search narrows programs, not what each has served.
-  const outcomes = useApiResource<ListResponse<Outcome>>(() => api.listOutcomes());
-  const totalServed: Map<string, number> = totalServedByProgram(outcomes.data?.items ?? []);
 
   function setParam(key: string, value: string): void {
     const next = new URLSearchParams(searchParams);
@@ -88,25 +73,18 @@ export function GrantsPage() {
             </tr>
           </thead>
           <tbody>
-            {data.items.map((grant) => (
-              <tr key={grant.grantId}>
+            {data.items.map((program) => (
+              <tr key={program.programId}>
                 <td>
-                  <Link to={`/grants/${grant.grantId}`} className="table__primary">
-                    {grant.name}
+                  <Link to={`/grants/${program.programId}`} className="table__primary">
+                    {program.name}
                   </Link>
-                  {grant.funder ? (
-                    <span className="table__secondary">Supported by {grant.funder}</span>
-                  ) : null}
+                  <span className="table__secondary">Supported by {program.funder}</span>
                 </td>
-                <td>{formatMoney(grant.amountRequested)}</td>
-                <td>{formatMoney(grant.amountReceived)}</td>
-                <td>
-                  {outcomes.data
-                    ? formatNumber(totalServed.get(grant.grantId) ?? 0)
-                    : outcomes.error
-                      ? "—"
-                      : "…"}
-                </td>
+                <td>{formatMoney(program.amountRequested)}</td>
+                <td>{formatMoney(program.amountReceived)}</td>
+                {/* Outcomes aren't on v2 yet, so nothing has been served. */}
+                <td>{formatNumber(0)}</td>
               </tr>
             ))}
           </tbody>
