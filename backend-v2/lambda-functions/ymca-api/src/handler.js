@@ -3,19 +3,31 @@
  * /api/v2/{proxy+}). Separate from backend/ so the working /api routes are
  * never touched.
  *
- * Programs, first pass:
+ * Programs:
  *   POST /api/v2/programs              create a program; every field required
  *   GET  /api/v2/programs              all programs, newest first; ?q= searches name and funder
  *   GET  /api/v2/programs/:programId   one program, with its outcomes
  *
- * Outcomes arrive in a second pass; until then a program's outcomes are [].
+ * Outcomes:
+ *   POST /api/v2/outcomes              record an outcome; every field required
+ *   GET  /api/v2/outcomes              all outcomes, newest first; ?programId= narrows to one program
  */
 
 import { randomUUID } from "node:crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  DynamoDBDocumentClient,
+  GetCommand,
+  PutCommand,
+  QueryCommand,
+  ScanCommand,
+} from "@aws-sdk/lib-dynamodb";
 
 const PROGRAMS_TABLE = process.env.PROGRAMS_TABLE ?? "ymcagrants-v2-programs";
+const OUTCOMES_TABLE = process.env.OUTCOMES_TABLE ?? "ymcagrants-v2-outcomes";
+
+/** Every initiative's logo until real logos are uploaded. */
+const DEFAULT_LOGO_URL = "/brand/ymca-mark-purple.svg";
 
 const client = new DynamoDBClient({
   region: process.env.AWS_REGION,
@@ -134,6 +146,54 @@ function validateProgram(input) {
   };
 }
 
+/**
+ * At least one county, each with a positive whole number of people served, and
+ * no county listed twice. The form merges repeats before sending, so a repeat
+ * here means the request didn't come from the form.
+ */
+function requiredCountyEntries(input) {
+  const entries = input.countyEntries;
+  if (!Array.isArray(entries) || entries.length === 0) {
+    throw invalid("countyEntries is required, with at least one county.");
+  }
+  const seen = new Set();
+  return entries.map((entry, index) => {
+    const county = typeof entry?.county === "string" ? entry.county.trim() : "";
+    if (county === "") {
+      throw invalid(`countyEntries[${index}].county is required.`);
+    }
+    if (!Number.isInteger(entry.peopleServed) || entry.peopleServed < 1) {
+      throw invalid(`countyEntries[${index}].peopleServed must be a whole number of 1 or more.`);
+    }
+    if (seen.has(county)) {
+      throw invalid(`${county} is listed more than once in countyEntries.`);
+    }
+    seen.add(county);
+    return { county, peopleServed: entry.peopleServed };
+  });
+}
+
+/** The logo is optional on the way in: a blank one becomes the placeholder. */
+function logoUrlOrDefault(input) {
+  const value = input.logoUrl;
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : DEFAULT_LOGO_URL;
+}
+
+function validateOutcome(input) {
+  const countyEntries = requiredCountyEntries(input);
+  return {
+    programId: requiredText(input, "programId"),
+    initiative: requiredText(input, "initiative"),
+    logoUrl: logoUrlOrDefault(input),
+    description: requiredText(input, "description"),
+    goal: requiredText(input, "goal"),
+    result: requiredText(input, "result"),
+    countyEntries,
+    // Worked out here, never sent, so it can't disagree with the county counts.
+    peopleServed: countyEntries.reduce((sum, entry) => sum + entry.peopleServed, 0),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Item -> API shape. Money goes back out as decimal strings.
 // ---------------------------------------------------------------------------
@@ -151,6 +211,68 @@ function toProgram(item) {
   };
 }
 
+function toOutcome(item) {
+  return {
+    outcomeId: item.outcomeId,
+    programId: item.programId,
+    initiative: item.initiative,
+    logoUrl: item.logoUrl,
+    description: item.description,
+    goal: item.goal,
+    result: item.result,
+    countyEntries: item.countyEntries,
+    peopleServed: item.peopleServed,
+    createdAt: item.createdAt,
+  };
+}
+
+const byNewest = (a, b) => b.createdAt.localeCompare(a.createdAt);
+
+function nowIso() {
+  return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+// ---------------------------------------------------------------------------
+// Data access. Full-table reads are fine at demo size.
+// ---------------------------------------------------------------------------
+
+async function scanAll(TableName) {
+  const items = [];
+  let ExclusiveStartKey;
+  do {
+    const page = await db.send(new ScanCommand({ TableName, ExclusiveStartKey }));
+    items.push(...page.Items);
+    ExclusiveStartKey = page.LastEvaluatedKey;
+  } while (ExclusiveStartKey);
+  return items;
+}
+
+/** One program's outcomes: they share its partition, so it's one Query. */
+async function outcomesForProgram(programId) {
+  const items = [];
+  let ExclusiveStartKey;
+  do {
+    const page = await db.send(
+      new QueryCommand({
+        TableName: OUTCOMES_TABLE,
+        KeyConditionExpression: "programId = :programId",
+        ExpressionAttributeValues: { ":programId": programId },
+        ExclusiveStartKey,
+      }),
+    );
+    items.push(...page.Items);
+    ExclusiveStartKey = page.LastEvaluatedKey;
+  } while (ExclusiveStartKey);
+  return items;
+}
+
+async function findProgram(programId) {
+  const { Item } = await db.send(
+    new GetCommand({ TableName: PROGRAMS_TABLE, Key: { programId } }),
+  );
+  return Item;
+}
+
 // ---------------------------------------------------------------------------
 // Routes
 // ---------------------------------------------------------------------------
@@ -159,7 +281,7 @@ async function createProgram(event) {
   const program = {
     programId: randomUUID(),
     ...validateProgram(parseBody(event)),
-    createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    createdAt: nowIso(),
   };
 
   await db.send(
@@ -177,39 +299,56 @@ async function createProgram(event) {
 async function listPrograms(event) {
   const q = event.queryStringParameters?.q?.trim().toLowerCase() ?? "";
 
-  const items = [];
-  let ExclusiveStartKey;
-  do {
-    const page = await db.send(new ScanCommand({ TableName: PROGRAMS_TABLE, ExclusiveStartKey }));
-    items.push(...page.Items);
-    ExclusiveStartKey = page.LastEvaluatedKey;
-  } while (ExclusiveStartKey);
-
-  const programs = items
+  const programs = (await scanAll(PROGRAMS_TABLE))
     .map(toProgram)
     .filter((p) =>
       q ? p.name.toLowerCase().includes(q) || p.funder.toLowerCase().includes(q) : true,
     )
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    .sort(byNewest);
 
   return list(programs);
 }
 
 async function getProgram(event, programId) {
-  const { Item } = await db.send(
-    new GetCommand({ TableName: PROGRAMS_TABLE, Key: { programId } }),
-  );
-  if (!Item) {
+  const program = await findProgram(programId);
+  if (!program) {
     throw new HttpError(404, "program_not_found", `No program with id ${programId}.`);
   }
-  // Outcomes come in the second pass.
-  return json(200, { ...toProgram(Item), outcomes: [] });
+  const outcomes = (await outcomesForProgram(programId)).map(toOutcome).sort(byNewest);
+  return json(200, { ...toProgram(program), outcomes });
+}
+
+async function createOutcome(event) {
+  const fields = validateOutcome(parseBody(event));
+  if (!(await findProgram(fields.programId))) {
+    throw new HttpError(404, "program_not_found", `No program with id ${fields.programId}.`);
+  }
+
+  const outcome = { outcomeId: randomUUID(), ...fields, createdAt: nowIso() };
+  await db.send(
+    new PutCommand({
+      TableName: OUTCOMES_TABLE,
+      Item: outcome,
+      ConditionExpression: "attribute_not_exists(outcomeId)",
+    }),
+  );
+
+  return json(201, toOutcome(outcome));
+}
+
+/** Every outcome, newest first; ?programId= narrows it to one program. */
+async function listOutcomes(event) {
+  const programId = event.queryStringParameters?.programId;
+  const items = programId ? await outcomesForProgram(programId) : await scanAll(OUTCOMES_TABLE);
+  return list(items.map(toOutcome).sort(byNewest));
 }
 
 const routes = [
   { method: "POST", path: /\/v2\/programs\/?$/, handle: createProgram },
   { method: "GET", path: /\/v2\/programs\/?$/, handle: listPrograms },
   { method: "GET", path: /\/v2\/programs\/([^/]+)\/?$/, handle: getProgram },
+  { method: "POST", path: /\/v2\/outcomes\/?$/, handle: createOutcome },
+  { method: "GET", path: /\/v2\/outcomes\/?$/, handle: listOutcomes },
 ];
 
 // ---------------------------------------------------------------------------

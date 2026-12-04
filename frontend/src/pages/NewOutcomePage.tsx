@@ -26,6 +26,7 @@ const COUNTY_OPTIONS = EAST_TENNESSEE.map((county) => ({ value: county, label: c
 
 interface OutcomeFormState {
   grantId: string;
+  initiative: string;
   county: string;
   peopleServed: string;
   descriptionOfFunding: string;
@@ -72,6 +73,7 @@ export function NewOutcomePage() {
 
   const [form, setForm] = useState<OutcomeFormState>({
     grantId: grantId ?? "",
+    initiative: "",
     county: "",
     peopleServed: "",
     descriptionOfFunding: "",
@@ -95,6 +97,7 @@ export function NewOutcomePage() {
   // Every field has to be filled before an outcome can be saved.
   const canSave: boolean =
     form.grantId !== "" &&
+    form.initiative.trim() !== "" &&
     entries.length > 0 &&
     form.descriptionOfFunding.trim() !== "" &&
     form.goal.trim() !== "" &&
@@ -176,7 +179,7 @@ export function NewOutcomePage() {
         {grants.isLoading ? <StateMessage title="Loading programs…" /> : null}
 
         <form onSubmit={handleSubmit}>
-          <div className="field-grid outcome-form__counties">
+          <div className="field-grid outcome-form__row">
             <SelectField
               label="Program"
               name="grantId"
@@ -187,6 +190,17 @@ export function NewOutcomePage() {
               placeholder="Select a program…"
               hint={isGrantFixed ? "Pre-filled from the program you came from" : undefined}
             />
+            <Field
+              label="Initiative"
+              name="initiative"
+              value={form.initiative}
+              onChange={handleChange}
+              required
+              placeholder="Financial Assistance"
+            />
+          </div>
+
+          <div className="field-grid outcome-form__row">
             <SelectField
               label="County"
               name="county"

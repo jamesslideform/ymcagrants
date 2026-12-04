@@ -1097,13 +1097,14 @@ code {
   grid-column: auto;
 }
 
-/* Record-an-outcome form: program, county, and people served in a row. */
-.outcome-form__counties {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+/* Record-an-outcome form: program and initiative in one row, county and
+   people served in the row below, lined up in the same two columns. */
+.outcome-form__row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 @media (max-width: 640px) {
-  .outcome-form__counties {
+  .outcome-form__row {
     grid-template-columns: minmax(0, 1fr);
   }
 }
