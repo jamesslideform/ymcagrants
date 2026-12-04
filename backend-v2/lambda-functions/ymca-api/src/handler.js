@@ -11,6 +11,9 @@
  * Outcomes:
  *   POST /api/v2/outcomes              record an outcome; every field required
  *   GET  /api/v2/outcomes              all outcomes, newest first; ?programId= narrows to one program
+ *
+ * Images:
+ *   POST /api/v2/images                upload an initiative logo to S3; returns its CloudFront URL
  */
 
 import { randomUUID } from "node:crypto";
@@ -22,12 +25,29 @@ import {
   QueryCommand,
   ScanCommand,
 } from "@aws-sdk/lib-dynamodb";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
 const PROGRAMS_TABLE = process.env.PROGRAMS_TABLE ?? "ymcagrants-v2-programs";
 const OUTCOMES_TABLE = process.env.OUTCOMES_TABLE ?? "ymcagrants-v2-outcomes";
 
 /** Every initiative's logo until real logos are uploaded. */
 const DEFAULT_LOGO_URL = "/brand/ymca-mark-purple.svg";
+
+/** The private bucket logos are saved to, and the CloudFront address that serves it. */
+const IMAGES_BUCKET = process.env.IMAGES_BUCKET ?? "ymcagrants-etn-v2-images";
+const IMAGES_BASE_URL = (process.env.IMAGES_BASE_URL ?? "").replace(/\/+$/, "");
+
+/** Logos only: the image types allowed, and the file extension each is saved with. */
+const IMAGE_TYPES = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/svg+xml": "svg",
+};
+
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+const s3 = new S3Client({ region: process.env.AWS_REGION });
 
 const client = new DynamoDBClient({
   region: process.env.AWS_REGION,
@@ -343,12 +363,63 @@ async function listOutcomes(event) {
   return list(items.map(toOutcome).sort(byNewest));
 }
 
+/**
+ * Upload an initiative logo. The browser sends the file as base64 text in
+ * JSON — { fileName, contentType, data } — and gets back the CloudFront URL to
+ * save as the outcome's logoUrl. The bucket stays private: this function is the
+ * only way in, and CloudFront the only way out.
+ */
+async function uploadImage(event) {
+  if (IMAGES_BASE_URL === "") {
+    // A missing setting, not a bad request: say so in the logs, not to the user.
+    console.error("IMAGES_BASE_URL is not set on the Lambda function.");
+    throw new HttpError(500, "internal_error", "Image uploads aren't configured yet.");
+  }
+
+  const input = parseBody(event);
+  const extension = IMAGE_TYPES[input.contentType];
+  if (!extension) {
+    throw invalid("contentType must be one of: PNG, JPEG, WebP, or SVG.");
+  }
+  if (typeof input.data !== "string" || input.data.trim() === "") {
+    throw invalid("data is required: the image, base64-encoded.");
+  }
+
+  // Accept a bare base64 string or a full "data:image/png;base64,..." URL.
+  const base64 = input.data.replace(/^data:[^;]+;base64,/, "");
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64.replace(/\s/g, ""))) {
+    throw invalid("data must be base64-encoded.");
+  }
+  const bytes = Buffer.from(base64, "base64");
+  if (bytes.length === 0) {
+    throw invalid("data is empty.");
+  }
+  if (bytes.length > MAX_IMAGE_BYTES) {
+    throw new HttpError(413, "image_too_large", "Images must be 2 MB or smaller.");
+  }
+
+  // A random name, so uploads never overwrite each other and can be cached forever.
+  const key = `initiatives/${randomUUID()}.${extension}`;
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: IMAGES_BUCKET,
+      Key: key,
+      Body: bytes,
+      ContentType: input.contentType,
+      CacheControl: "public, max-age=31536000, immutable",
+    }),
+  );
+
+  return json(201, { logoUrl: `${IMAGES_BASE_URL}/${key}` });
+}
+
 const routes = [
   { method: "POST", path: /\/v2\/programs\/?$/, handle: createProgram },
   { method: "GET", path: /\/v2\/programs\/?$/, handle: listPrograms },
   { method: "GET", path: /\/v2\/programs\/([^/]+)\/?$/, handle: getProgram },
   { method: "POST", path: /\/v2\/outcomes\/?$/, handle: createOutcome },
   { method: "GET", path: /\/v2\/outcomes\/?$/, handle: listOutcomes },
+  { method: "POST", path: /\/v2\/images\/?$/, handle: uploadImage },
 ];
 
 // ---------------------------------------------------------------------------

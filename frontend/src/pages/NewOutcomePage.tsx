@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError, api } from "../api/client";
 import { Field, SelectField, TextAreaField } from "../components/Field";
+import { InitiativeImagePicker } from "../components/InitiativeImagePicker";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { formatNumber } from "../format";
 import { EAST_TENNESSEE } from "../geo/east-tennessee";
@@ -20,6 +21,16 @@ interface OutcomeFormState {
   descriptionOfFunding: string;
   goal: string;
   result: string;
+}
+
+/** The file as a base64 data: URL, the form the upload endpoint takes. */
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read the image."));
+    reader.readAsDataURL(file);
+  });
 }
 
 /** A positive whole number, typed as text: "412" yes; "4.5", "-3", "0" no. */
@@ -70,13 +81,15 @@ export function NewOutcomePage() {
     result: "",
   });
   const [entries, setEntries] = useState<CountyEntry[]>([]);
+  // Optional; uploaded only when the outcome is saved.
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<ApiError | null>(null);
 
   const isGrantFixed: boolean = grantId !== undefined;
   const programOptions = (programs.data?.items ?? []).map((program) => ({
     value: program.programId,
-    label: `${program.name} · ${program.funder}`,
+    label: program.name,
   }));
 
   const pendingCount: number | null = parseWholeNumber(form.peopleServed);
@@ -127,6 +140,16 @@ export function NewOutcomePage() {
     };
 
     try {
+      // Upload the logo first, then save its URL with the outcome. Without one,
+      // the backend uses the placeholder logo.
+      if (imageFile) {
+        const { logoUrl } = await api.uploadInitiativeImage({
+          fileName: imageFile.name,
+          contentType: imageFile.type,
+          data: await readAsDataUrl(imageFile),
+        });
+        outcome.logoUrl = logoUrl;
+      }
       await api.createProgramOutcome(outcome);
       navigate(`/grants/${form.programId}`);
     } catch (caught) {
@@ -292,17 +315,21 @@ export function NewOutcomePage() {
             />
           </div>
 
-          <div className="form-actions">
-            <button
-              type="submit"
-              className="button button--primary"
-              disabled={!canSave || isSaving}
-            >
-              {isSaving ? "Saving…" : "Save outcome"}
-            </button>
-            <Link className="button" to={isGrantFixed ? `/grants/${grantId}` : "/outcomes"}>
-              Cancel
-            </Link>
+          {/* Image on the left; save and cancel at the right end. */}
+          <div className="form-actions form-actions--split">
+            <InitiativeImagePicker file={imageFile} onChange={setImageFile} />
+            <div className="form-actions__end">
+              <button
+                type="submit"
+                className="button button--primary"
+                disabled={!canSave || isSaving}
+              >
+                {isSaving ? "Saving…" : "Save outcome"}
+              </button>
+              <Link className="button" to={isGrantFixed ? `/grants/${grantId}` : "/outcomes"}>
+                Cancel
+              </Link>
+            </div>
           </div>
         </form>
 
