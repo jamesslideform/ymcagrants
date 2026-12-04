@@ -80,7 +80,9 @@ a {
   justify-content: space-between;
   gap: var(--gap-lg);
   padding: 1rem 2rem;
-  background-color: var(--ink);
+  /* Brighter YMCA purple 2415 behind the logo, deepening into purple 268 behind the nav. */
+  background-color: var(--brand);
+  background-image: linear-gradient(90deg, var(--brand-bright) 0%, var(--brand) 100%);
   color: var(--surface);
 }
 
@@ -111,7 +113,7 @@ a {
 
 .app__subtitle {
   font-size: 0.8125rem;
-  color: var(--blue-tint);
+  color: var(--brand-tint);
 }
 
 .app__nav {
@@ -124,7 +126,7 @@ a {
   border: none;
   border-radius: var(--radius);
   background: transparent;
-  color: var(--blue-tint);
+  color: var(--brand-tint);
   font: inherit;
   font-size: 0.9375rem;
   text-decoration: none;
