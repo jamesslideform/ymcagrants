@@ -170,4 +170,16 @@ export const api = {
   createProgramOutcome(outcome: ProgramOutcomeInput): Promise<ProgramOutcome> {
     return request<ProgramOutcome>("/v2/outcomes", { method: "POST", body: outcome });
   },
+
+  /**
+   * Upload an initiative logo to S3 through the API. `data` is the image as
+   * base64 (a data: URL is fine). Returns the CloudFront URL to save as logoUrl.
+   */
+  uploadInitiativeImage(image: {
+    fileName: string;
+    contentType: string;
+    data: string;
+  }): Promise<{ logoUrl: string }> {
+    return request<{ logoUrl: string }>("/v2/images", { method: "POST", body: image });
+  },
 };
