@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { api } from "../api/client";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
+import { formatNumber } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
 import type { ListResponse, Program, ProgramOutcome } from "../types";
 
@@ -64,6 +65,11 @@ export function OutcomeDetailPage() {
               </Link>
             </p>
           ) : null}
+          <p className="page-head__subtitle">
+            {formatNumber(outcome.peopleServed)} people served across{" "}
+            {outcome.countyEntries.length}{" "}
+            {outcome.countyEntries.length === 1 ? "county" : "counties"}
+          </p>
         </div>
         <img
           className="outcome-detail__logo"
