@@ -21,7 +21,7 @@ export function OutcomeTable({
               {/* The logo column needs no visible heading; screen readers still get one. */}
               <span className="visually-hidden">Logo</span>
             </th>
-            <th scope="col">Campaign</th>
+            <th scope="col">Initiative</th>
             <th scope="col">Description</th>
             <th scope="col">Goal</th>
             <th scope="col">Result</th>
