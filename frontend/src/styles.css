@@ -943,6 +943,15 @@ a {
   background-color: transparent;
 }
 
+/* A linked initiative reads as a link: brand purple, underlined on hover. */
+.outcome-table .outcome-table__type .table__primary {
+  color: var(--brand);
+}
+
+.outcome-table .outcome-table__type .table__primary:hover {
+  text-decoration: underline;
+}
+
 .outcome-table tr:last-child th {
   border-bottom: none;
 }
