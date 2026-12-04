@@ -9,22 +9,29 @@ import type { OutcomeType, PeopleServedByCounty, ProgramOutcome } from "./types"
 const MAX_NAMED_COUNTIES = 6;
 
 /**
- * People served per county across the given outcomes, largest first. Beyond
- * the six largest counties, the remainder is one "Other" slice.
+ * People served in every county across the given outcomes, largest first.
+ * The map uses this; it has a place for every county, so nothing is grouped.
  */
-export function peopleServedByCounty(
-  outcomes: readonly ProgramOutcome[],
-): PeopleServedByCounty[] {
+export function countyTotals(outcomes: readonly ProgramOutcome[]): PeopleServedByCounty[] {
   const totals = new Map<string, number>();
   for (const outcome of outcomes) {
     for (const entry of outcome.countyEntries) {
       totals.set(entry.county, (totals.get(entry.county) ?? 0) + entry.peopleServed);
     }
   }
-
-  const sorted: PeopleServedByCounty[] = [...totals]
+  return [...totals]
     .map(([county, peopleServed]) => ({ county, peopleServed }))
     .sort((a, b) => b.peopleServed - a.peopleServed);
+}
+
+/**
+ * The same totals for a pie: the six largest counties by name, and the
+ * remainder as one "Other" slice.
+ */
+export function peopleServedByCounty(
+  outcomes: readonly ProgramOutcome[],
+): PeopleServedByCounty[] {
+  const sorted: PeopleServedByCounty[] = countyTotals(outcomes);
 
   if (sorted.length <= MAX_NAMED_COUNTIES) {
     return sorted;

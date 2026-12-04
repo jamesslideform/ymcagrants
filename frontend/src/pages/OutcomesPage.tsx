@@ -3,22 +3,34 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { CountyMap } from "../components/CountyMap";
 import { OutcomeTable } from "../components/OutcomeTable";
+import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { formatNumber } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
-import { OUTCOME_TYPES } from "../placeholders/outcome-types";
-import { PEOPLE_SERVED_BY_COUNTY } from "../placeholders/people-served-by-county";
-import type { ListResponse, OutcomesByZip } from "../types";
+import { countyTotals, toOutcomeRows } from "../outcome-totals";
+import type { ListResponse, PeopleServedByCounty, ProgramOutcome } from "../types";
 
 /** People served across East Tennessee by county, and every outcome recorded. */
 export function OutcomesPage() {
-  const byZip = useApiResource<ListResponse<OutcomesByZip>>(
-    () => api.getOutcomesByZip(),
-    [],
+  const { data, error, isLoading } = useApiResource<ListResponse<ProgramOutcome>>(() =>
+    api.listProgramOutcomes(),
   );
-  const totalPeopleServed: number = (byZip.data?.items ?? []).reduce(
-    (sum, row) => sum + (row.peopleServed ?? 0),
-    0,
+
+  if (isLoading) {
+    return <StateMessage title="Loading outcomes…" />;
+  }
+  if (error) {
+    return <ApiErrorMessage error={error} />;
+  }
+  if (!data) {
+    return <StateMessage title="No data yet" />;
+  }
+
+  // Most recently entered first.
+  const outcomes: ProgramOutcome[] = [...data.items].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt),
   );
+  const counties: PeopleServedByCounty[] = countyTotals(outcomes);
+  const totalServed: number = counties.reduce((sum, row) => sum + row.peopleServed, 0);
 
   return (
     <div className="stack">
@@ -26,8 +38,8 @@ export function OutcomesPage() {
         <div>
           <h1 className="page-head__title">Outcomes</h1>
           <p className="page-head__subtitle">
-            {formatNumber(totalPeopleServed)} people served across{" "}
-            {byZip.data?.items.length ?? 0} zip codes
+            {formatNumber(totalServed)} people served across {counties.length}{" "}
+            {counties.length === 1 ? "county" : "counties"}
           </p>
         </div>
         <div className="page-head__actions">
@@ -37,13 +49,11 @@ export function OutcomesPage() {
         </div>
       </div>
 
-      {/* Placeholder counts until outcomes are recorded by county. */}
       <section className="panel">
-        <CountyMap counties={PEOPLE_SERVED_BY_COUNTY} />
+        <CountyMap counties={counties} />
       </section>
 
-      {/* Every sample outcome type until outcomes record their own. */}
-      <OutcomeTable title="All records" outcomes={OUTCOME_TYPES} />
+      <OutcomeTable title="All records" outcomes={toOutcomeRows(outcomes)} />
     </div>
   );
 }
