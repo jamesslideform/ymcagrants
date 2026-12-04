@@ -53,7 +53,13 @@ export function OutcomesPage() {
         <CountyMap counties={counties} />
       </section>
 
-      <OutcomeTable title="All records" outcomes={toOutcomeRows(outcomes)} />
+      <OutcomeTable
+        title="All records"
+        outcomes={toOutcomeRows(outcomes).map((row, index) => ({
+          ...row,
+          href: `/outcomes/${outcomes[index].outcomeId}`,
+        }))}
+      />
     </div>
   );
 }

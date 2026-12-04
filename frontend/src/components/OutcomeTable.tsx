@@ -1,4 +1,11 @@
+import { Link } from "react-router-dom";
+
 import type { OutcomeType } from "../types";
+
+/** A table row, optionally linking its initiative to the outcome's own page. */
+export interface OutcomeRow extends OutcomeType {
+  href?: string;
+}
 
 /**
  * One row per outcome: logo, type, description, goal, and result, under a
@@ -9,7 +16,7 @@ export function OutcomeTable({
   title = "Outcomes",
   emptyMessage = "No outcomes recorded yet.",
 }: {
-  outcomes: readonly OutcomeType[];
+  outcomes: readonly OutcomeRow[];
   title?: string;
   /** Shown instead of the table when there are no outcomes. */
   emptyMessage?: string;
@@ -48,7 +55,13 @@ export function OutcomeTable({
                 <img className="outcome-table__logo" src={outcome.logo} alt="" />
               </td>
               <th scope="row" className="outcome-table__type">
-                {outcome.type}
+                {outcome.href ? (
+                  <Link to={outcome.href} className="table__primary">
+                    {outcome.type}
+                  </Link>
+                ) : (
+                  outcome.type
+                )}
               </th>
               <td>{outcome.description}</td>
               <td>{outcome.goal}</td>
