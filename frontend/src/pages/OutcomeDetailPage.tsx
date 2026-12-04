@@ -3,11 +3,11 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { useApiResource } from "../hooks/useApiResource";
-import type { ListResponse, ProgramOutcome } from "../types";
+import type { ListResponse, Program, ProgramOutcome } from "../types";
 
 /**
  * One outcome in detail. There's no single-outcome endpoint, so this loads the
- * outcome list and picks out the one in the URL — fine at demo size.
+ * outcome and program lists and picks out the ones it needs — fine at demo size.
  */
 export function OutcomeDetailPage() {
   const { outcomeId } = useParams<{ outcomeId: string }>();
@@ -16,12 +16,15 @@ export function OutcomeDetailPage() {
     () => api.listProgramOutcomes(),
     [outcomeId],
   );
+  // For the name of the program this outcome belongs to.
+  const programs = useApiResource<ListResponse<Program>>(() => api.listPrograms());
 
-  if (isLoading) {
+  if (isLoading || programs.isLoading) {
     return <StateMessage title="Loading outcome…" />;
   }
-  if (error) {
-    return <ApiErrorMessage error={error} />;
+  const loadError = error ?? programs.error;
+  if (loadError) {
+    return <ApiErrorMessage error={loadError} />;
   }
 
   const outcome: ProgramOutcome | undefined = data?.items.find(
@@ -38,6 +41,10 @@ export function OutcomeDetailPage() {
     );
   }
 
+  const program: Program | undefined = programs.data?.items.find(
+    (item) => item.programId === outcome.programId,
+  );
+
   return (
     <div className="stack">
       {/* Breadcrumb and title on the left; the logo beside them, level with the breadcrumb. */}
@@ -49,6 +56,14 @@ export function OutcomeDetailPage() {
             <span>{outcome.initiative}</span>
           </nav>
           <h1 className="page-head__title">{outcome.initiative}</h1>
+          {program ? (
+            <p className="page-head__subtitle">
+              Initiative on behalf of{" "}
+              <Link to={`/grants/${program.programId}`} className="outcome-detail__program-link">
+                {program.name}
+              </Link>
+            </p>
+          ) : null}
         </div>
         <img
           className="outcome-detail__logo"

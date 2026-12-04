@@ -958,6 +958,15 @@ a {
   min-width: 0;
 }
 
+/* The program link under an outcome's title: purple, no underline until hovered. */
+.outcome-detail__program-link {
+  text-decoration: none;
+}
+
+.outcome-detail__program-link:hover {
+  text-decoration: underline;
+}
+
 /* An outcome's initiative logo, at the right of its page header. */
 .outcome-detail__logo {
   flex: none;
