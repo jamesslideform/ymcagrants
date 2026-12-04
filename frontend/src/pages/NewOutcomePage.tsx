@@ -76,7 +76,7 @@ export function NewOutcomePage() {
   const isGrantFixed: boolean = grantId !== undefined;
   const programOptions = (programs.data?.items ?? []).map((program) => ({
     value: program.programId,
-    label: `${program.name} · ${program.funder}`,
+    label: program.name,
   }));
 
   const pendingCount: number | null = parseWholeNumber(form.peopleServed);
