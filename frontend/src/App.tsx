@@ -5,6 +5,7 @@ import { GrantsPage } from "./pages/GrantsPage";
 import { NewGrantPage } from "./pages/NewGrantPage";
 import { NewOutcomePage } from "./pages/NewOutcomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { OutcomeDetailPage } from "./pages/OutcomeDetailPage";
 import { OutcomesPage } from "./pages/OutcomesPage";
 import { OverviewPage } from "./pages/OverviewPage";
 
@@ -62,6 +63,7 @@ export function App() {
           <Route path="/grants/:grantId/outcomes/new" element={<NewOutcomePage />} />
           <Route path="/outcomes" element={<OutcomesPage />} />
           <Route path="/outcomes/new" element={<NewOutcomePage />} />
+          <Route path="/outcomes/:outcomeId" element={<OutcomeDetailPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
