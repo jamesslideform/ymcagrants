@@ -8,24 +8,12 @@ import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { formatNumber } from "../format";
 import { EAST_TENNESSEE } from "../geo/east-tennessee";
 import { useApiResource } from "../hooks/useApiResource";
-import type { Grant, ListResponse, OutcomeInput, PeopleServedByCounty } from "../types";
-
-/*
- * What the current backend can store, and what it can't yet.
- *
- * The backend keeps one outcome with one people-served count and requires a
- * zip code; it has no county breakdown or goal. Until the new backend lands,
- * the form saves the sum of the county entries, sends a fixed zip code, and
- * keeps the county breakdown and goal on screen only.
- */
-
-/** Sent with every outcome so the backend's zip-code check passes. */
-const DEFAULT_ZIP_CODE = "37902";
+import type { CountyEntry, ListResponse, Program, ProgramOutcomeInput } from "../types";
 
 const COUNTY_OPTIONS = EAST_TENNESSEE.map((county) => ({ value: county, label: county }));
 
 interface OutcomeFormState {
-  grantId: string;
+  programId: string;
   initiative: string;
   county: string;
   peopleServed: string;
@@ -46,10 +34,10 @@ function parseWholeNumber(value: string): number | null {
 
 /** Adding a county that's already listed adds to its existing line. */
 function addEntry(
-  entries: readonly PeopleServedByCounty[],
+  entries: readonly CountyEntry[],
   county: string,
   peopleServed: number,
-): PeopleServedByCounty[] {
+): CountyEntry[] {
   const existing = entries.find((entry) => entry.county === county);
   if (!existing) {
     return [...entries, { county, peopleServed }];
@@ -69,10 +57,11 @@ export function NewOutcomePage() {
   const { grantId } = useParams<{ grantId: string }>();
   const navigate = useNavigate();
 
-  const grants = useApiResource<ListResponse<Grant>>(() => api.listGrants(), []);
+  const programs = useApiResource<ListResponse<Program>>(() => api.listPrograms(), []);
 
   const [form, setForm] = useState<OutcomeFormState>({
-    grantId: grantId ?? "",
+    // The route says /grants/:grantId; the id is a v2 programId.
+    programId: grantId ?? "",
     initiative: "",
     county: "",
     peopleServed: "",
@@ -80,14 +69,14 @@ export function NewOutcomePage() {
     goal: "",
     result: "",
   });
-  const [entries, setEntries] = useState<PeopleServedByCounty[]>([]);
+  const [entries, setEntries] = useState<CountyEntry[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<ApiError | null>(null);
 
   const isGrantFixed: boolean = grantId !== undefined;
-  const grantOptions = (grants.data?.items ?? []).map((grant) => ({
-    value: grant.grantId,
-    label: `${grant.name} · ${grant.funder}`,
+  const programOptions = (programs.data?.items ?? []).map((program) => ({
+    value: program.programId,
+    label: `${program.name} · ${program.funder}`,
   }));
 
   const pendingCount: number | null = parseWholeNumber(form.peopleServed);
@@ -96,7 +85,7 @@ export function NewOutcomePage() {
 
   // Every field has to be filled before an outcome can be saved.
   const canSave: boolean =
-    form.grantId !== "" &&
+    form.programId !== "" &&
     form.initiative.trim() !== "" &&
     entries.length > 0 &&
     form.descriptionOfFunding.trim() !== "" &&
@@ -127,17 +116,19 @@ export function NewOutcomePage() {
     setIsSaving(true);
     setSaveError(null);
 
-    const outcome: OutcomeInput = {
-      grantId: form.grantId,
-      zipCode: DEFAULT_ZIP_CODE,
-      peopleServed: totalServed,
-      descriptionOfFunding: form.descriptionOfFunding.trim(),
+    // The backend works out the total from countyEntries.
+    const outcome: ProgramOutcomeInput = {
+      programId: form.programId,
+      initiative: form.initiative.trim(),
+      description: form.descriptionOfFunding.trim(),
+      goal: form.goal.trim(),
       result: form.result.trim(),
+      countyEntries: entries,
     };
 
     try {
-      await api.createOutcome(outcome);
-      navigate(`/grants/${form.grantId}`);
+      await api.createProgramOutcome(outcome);
+      navigate(`/grants/${form.programId}`);
     } catch (caught) {
       setSaveError(
         caught instanceof ApiError
@@ -175,16 +166,16 @@ export function NewOutcomePage() {
       </div>
 
       <section className="panel">
-        {grants.error ? <ApiErrorMessage error={grants.error} /> : null}
-        {grants.isLoading ? <StateMessage title="Loading programs…" /> : null}
+        {programs.error ? <ApiErrorMessage error={programs.error} /> : null}
+        {programs.isLoading ? <StateMessage title="Loading programs…" /> : null}
 
         <form onSubmit={handleSubmit}>
           <div className="field-grid outcome-form__row">
             <SelectField
               label="Program"
-              name="grantId"
-              value={form.grantId}
-              options={grantOptions}
+              name="programId"
+              value={form.programId}
+              options={programOptions}
               onChange={handleChange}
               required
               placeholder="Select a program…"

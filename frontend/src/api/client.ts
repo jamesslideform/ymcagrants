@@ -17,6 +17,8 @@ import type {
   OverviewSummary,
   Program,
   ProgramInput,
+  ProgramOutcome,
+  ProgramOutcomeInput,
   ProgramWithOutcomes,
 } from "../types";
 
@@ -155,5 +157,10 @@ export const api = {
 
   createProgram(program: ProgramInput): Promise<Program> {
     return request<Program>("/v2/programs", { method: "POST", body: program });
+  },
+
+  /** Record an outcome against a program. Every field is required. */
+  createProgramOutcome(outcome: ProgramOutcomeInput): Promise<ProgramOutcome> {
+    return request<ProgramOutcome>("/v2/outcomes", { method: "POST", body: outcome });
   },
 };

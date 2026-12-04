@@ -135,7 +135,16 @@ export interface ProgramOutcome {
   createdAt: string;
 }
 
-/** GET /api/v2/programs/:programId. Outcomes are [] until they're on v2. */
+/**
+ * What POST /api/v2/outcomes accepts. The backend works out the total people
+ * served from countyEntries, and a missing logo becomes the placeholder.
+ */
+export type ProgramOutcomeInput = Omit<
+  ProgramOutcome,
+  "outcomeId" | "logoUrl" | "peopleServed" | "createdAt"
+> & { logoUrl?: string };
+
+/** GET /api/v2/programs/:programId: the program and its outcomes. */
 export interface ProgramWithOutcomes extends Program {
   outcomes: ProgramOutcome[];
 }
