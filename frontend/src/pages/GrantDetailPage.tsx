@@ -74,7 +74,12 @@ export function GrantDetailPage() {
         <ProgramScheduleSummary startDate={data.startDate} lengthMonths={data.durationMonths} />
       </section>
 
-      <OutcomeTable outcomes={toOutcomeRows(data.outcomes)} />
+      <OutcomeTable
+        outcomes={toOutcomeRows(data.outcomes).map((row, index) => ({
+          ...row,
+          href: `/outcomes/${data.outcomes[index].outcomeId}`,
+        }))}
+      />
     </div>
   );
 }
