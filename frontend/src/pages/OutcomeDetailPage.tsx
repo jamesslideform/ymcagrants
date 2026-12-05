@@ -83,6 +83,20 @@ export function OutcomeDetailPage() {
       <section className="panel">
         <CountyMap counties={outcome.countyEntries} />
       </section>
+
+      {/* Description, goal, and result, one panel each. */}
+      <OutcomeText title="Description" text={outcome.description} />
+      <OutcomeText title="Goal" text={outcome.goal} />
+      <OutcomeText title="Result" text={outcome.result} />
     </div>
+  );
+}
+
+function OutcomeText({ title, text }: { title: string; text: string }) {
+  return (
+    <section className="panel">
+      <h2 className="panel__title">{title}</h2>
+      <p className="outcome-detail__text">{text}</p>
+    </section>
   );
 }
