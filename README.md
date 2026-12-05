@@ -82,7 +82,7 @@ both marked legacy.
 
 ```
 frontend/           React + TypeScript + Vite. Overview, grants, outcomes.  (James)
-backend/            Node + AWS + DynamoDB. Seven endpoints.                 (Mike)
+backend-v2/            Node + AWS + DynamoDB + Cloudfront + S3. Ten endpoints. (Mike)
 docs/               Product deck, requirements packet, data model, API contract.
 assets/brand/       YMCA logos, palette, and the Y's brand guide.
 FRONTEND_TODO.md    Frontend status, architecture, decisions, open items.
@@ -102,31 +102,43 @@ in `frontend/` imports from `backend/`.
 ```bash
 cd frontend
 npm install
-npm run dev          # http://localhost:5173, proxies /api to localhost:3000
 ```
+
+Create `frontend/.env.local` (gitignored) pointing at the live API:
+
+```
+VITE_API_MODE=live
+API_PROXY_TARGET=https://<api-id>.execute-api.us-east-1.amazonaws.com/prod
+```
+
+```bash
+npm run dev          # http://localhost:5173 — proxies /api to API_PROXY_TARGET
+```
+
+Without those two lines the app falls back to the old v1 stub, and the pages show "no
+route" errors. More in [`frontend/README.md`](frontend/README.md#running-against-the-live-api).
 
 **Backend**
 
-See [`backend/README.md`](backend/README.md) for the contract, the environment variables,
-and the decisions to make first.
-
-Until the backend answers, the frontend shows "No backend yet" on each screen instead of
-crashing — so it runs from a clean clone today.
+Nothing to run locally: the API is the `ymca-api` Lambda function on AWS. To change it,
+edit [`backend-v2/lambda-functions/ymca-api/src/handler.js`](backend-v2/lambda-functions/ymca-api/src/handler.js),
+zip it, and upload it — the steps, settings, and permissions are in
+[`backend-v2/lambda-functions/ymca-api/README.md`](backend-v2/lambda-functions/ymca-api/README.md).
 
 ## What "done" looks like
 
 The product goals from the packet. The PoC is a first pass at 1 and 2.
 
-1. Every active grant in one record — amount, period, deadlines, program.
-2. Funding tied to what it bought — each grant links to the outcomes it promised.
-3. Leadership can look without asking — one dashboard, no request to staff.
+1. Every active grant in one record — amount, period, deadlines, program. - LARGELY MET
+2. Funding tied to what it bought — each grant links to the outcomes it promised. - LARGELY MET
+3. Leadership can look without asking — one dashboard, no request to staff. - LARGELY MET
 4. Reports take minutes, not days — filtered, reviewed, exported from the app.
 
 ## Roadmap
 
 | Phase | Scope | Demo |
 | --- | --- | --- |
-| **0 · Proof of concept (today)** | Grant form, outcome form, outcomes by zip, on DynamoDB. | Submit a grant, record an outcome, watch the zip totals change. |
+| **0 · Proof of concept (today)** | Grant form, outcome form, outcomes by zip, on DynamoDB. | Submit a grant, record an outcome, watch the zip totals change. - DONE |
 | **1 · Foundation** | Deliverables and deadlines, grant detail and edit, seed data, real validation. | Kelly enters a real grant and finds it again. |
 | **2 · Outcomes engine** | Measure library so outcome questions are data, not fixed fields. Targets, cadence, CSV import. | 412 youth served lands against a target of 350. |
 | **3 · Dashboard** | Leadership view, filters, group-by, saved views, export. | The leadership screen, with real grants on it. |
