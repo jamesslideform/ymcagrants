@@ -1042,15 +1042,6 @@ a {
   background-color: var(--surface);
 }
 
-/* A linked initiative reads as a link: brand purple, underlined on hover. */
-.outcome-table .outcome-table__type .table__primary {
-  color: var(--brand);
-}
-
-.outcome-table .outcome-table__type .table__primary:hover {
-  text-decoration: underline;
-}
-
 .outcome-table tr:last-child th {
   border-bottom: none;
 }
@@ -1080,11 +1071,14 @@ a {
   border: 0;
 }
 
-/* Sized to its text, so only the name itself is clickable. */
+/*
+ * A name in a table that links to its own page: sized to its text, so only the
+ * name is clickable, and brand purple like the app's other links.
+ */
 .table__primary {
   display: inline-block;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--brand);
   text-decoration: none;
 }
 
