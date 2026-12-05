@@ -8,8 +8,8 @@ export interface OutcomeRow extends OutcomeType {
 }
 
 /**
- * One row per outcome: logo, type, description, goal, and result, under a
- * heading for each column. Every field is always filled.
+ * One row per outcome: logo, initiative, and goal, under a heading for each
+ * column. The description and result are on the outcome's own page.
  */
 export function OutcomeTable({
   outcomes,
@@ -41,9 +41,7 @@ export function OutcomeTable({
               <span className="visually-hidden">Logo</span>
             </th>
             <th scope="col">Initiative</th>
-            <th scope="col">Description</th>
             <th scope="col">Goal</th>
-            <th scope="col">Result</th>
           </tr>
         </thead>
         <tbody>
@@ -63,9 +61,7 @@ export function OutcomeTable({
                   outcome.type
                 )}
               </th>
-              <td>{outcome.description}</td>
               <td>{outcome.goal}</td>
-              <td>{outcome.result}</td>
             </tr>
           ))}
         </tbody>
