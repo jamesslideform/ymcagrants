@@ -1,5 +1,7 @@
 # Data model — DynamoDB (proof of concept)
 
+> **Legacy (v1).** This describes the original single `ymcagrants` table, which still exists but the app no longer uses. The live data is in the v2 tables `ymcagrants-v2-programs` and `ymcagrants-v2-outcomes`, used by [`backend-v2/lambda-functions/ymca-api`](../backend-v2/lambda-functions/ymca-api).
+
 Matches the whiteboard from the kickoff: a grant form that writes to DynamoDB, and an
 "outcomes by zip" view that reads back out of it.
 
