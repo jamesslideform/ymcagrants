@@ -11,6 +11,7 @@
  * Outcomes:
  *   POST /api/v2/outcomes              record an outcome; every field required
  *   GET  /api/v2/outcomes              all outcomes, newest first; ?programId= narrows to one program
+ *   PUT  /api/v2/outcomes/:outcomeId   edit an outcome; same rules as recording one
  *
  * Images:
  *   POST /api/v2/images                upload an initiative logo to S3; returns its CloudFront URL
@@ -243,6 +244,8 @@ function toOutcome(item) {
     countyEntries: item.countyEntries,
     peopleServed: item.peopleServed,
     createdAt: item.createdAt,
+    // Only on outcomes that have been edited.
+    updatedAt: item.updatedAt,
   };
 }
 
@@ -356,6 +359,56 @@ async function createOutcome(event) {
   return json(201, toOutcome(outcome));
 }
 
+/**
+ * Edit an outcome. The body is the same as recording one, and programId must
+ * be the outcome's current program — moving an outcome isn't supported yet.
+ *
+ * The logo stays as it was unless the body sends a new logoUrl: a fresh upload,
+ * or the placeholder path when the user removes the image. createdAt is kept,
+ * so an edit doesn't move the outcome up the newest-first lists.
+ */
+async function updateOutcome(event, outcomeId) {
+  const input = parseBody(event);
+  const fields = validateOutcome(input);
+
+  // An exact-key Query: uses the Query permission the role already has.
+  const { Items } = await db.send(
+    new QueryCommand({
+      TableName: OUTCOMES_TABLE,
+      KeyConditionExpression: "programId = :programId AND outcomeId = :outcomeId",
+      ExpressionAttributeValues: { ":programId": fields.programId, ":outcomeId": outcomeId },
+    }),
+  );
+  const existing = Items?.[0];
+  if (!existing) {
+    throw new HttpError(
+      404,
+      "outcome_not_found",
+      `No outcome with id ${outcomeId} under program ${fields.programId}.`,
+    );
+  }
+
+  const sentLogo = typeof input.logoUrl === "string" && input.logoUrl.trim() !== "";
+  const outcome = {
+    ...fields,
+    outcomeId,
+    logoUrl: sentLogo ? fields.logoUrl : existing.logoUrl,
+    createdAt: existing.createdAt,
+    updatedAt: nowIso(),
+  };
+
+  await db.send(
+    new PutCommand({
+      TableName: OUTCOMES_TABLE,
+      Item: outcome,
+      // Replace only what's there; an edit never creates an outcome.
+      ConditionExpression: "attribute_exists(outcomeId)",
+    }),
+  );
+
+  return json(200, toOutcome(outcome));
+}
+
 /** Every outcome, newest first; ?programId= narrows it to one program. */
 async function listOutcomes(event) {
   const programId = event.queryStringParameters?.programId;
@@ -419,6 +472,7 @@ const routes = [
   { method: "GET", path: /\/v2\/programs\/([^/]+)\/?$/, handle: getProgram },
   { method: "POST", path: /\/v2\/outcomes\/?$/, handle: createOutcome },
   { method: "GET", path: /\/v2\/outcomes\/?$/, handle: listOutcomes },
+  { method: "PUT", path: /\/v2\/outcomes\/([^/]+)\/?$/, handle: updateOutcome },
   { method: "POST", path: /\/v2\/images\/?$/, handle: uploadImage },
 ];
 
