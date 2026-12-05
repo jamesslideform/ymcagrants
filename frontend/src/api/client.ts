@@ -166,6 +166,11 @@ export const api = {
     return request<ListResponse<ProgramOutcome>>("/v2/outcomes", { query: { ...filters } });
   },
 
+  /** Edit a program. Same body as creating one; every field is required. */
+  updateProgram(programId: string, program: ProgramInput): Promise<Program> {
+    return request<Program>(`/v2/programs/${programId}`, { method: "PUT", body: program });
+  },
+
   /** Record an outcome against a program. Every field is required. */
   createProgramOutcome(outcome: ProgramOutcomeInput): Promise<ProgramOutcome> {
     return request<ProgramOutcome>("/v2/outcomes", { method: "POST", body: outcome });

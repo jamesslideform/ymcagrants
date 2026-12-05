@@ -1,14 +1,19 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { api } from "../api/client";
+import { ProgramForm } from "../components/ProgramForm";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { useApiResource } from "../hooks/useApiResource";
 import type { ProgramWithOutcomes } from "../types";
 
-/** Edit a program. The form comes next; this loads the program it will edit. */
+/**
+ * Edit a program with the same form used to create one, filled in with its
+ * current values. Saving returns to the program's page.
+ */
 export function EditProgramPage() {
   // The route says /grants/:grantId; the id is a v2 programId.
   const { grantId } = useParams<{ grantId: string }>();
+  const navigate = useNavigate();
 
   const { data, error, isLoading } = useApiResource<ProgramWithOutcomes>(
     () => api.getProgram(grantId ?? ""),
@@ -49,8 +54,28 @@ export function EditProgramPage() {
       <div className="page-head">
         <div>
           <h1 className="page-head__title">Edit program</h1>
+          <p className="page-head__subtitle">All fields are required.</p>
         </div>
       </div>
+
+      <section className="panel">
+        <ProgramForm
+          initial={{
+            name: data.name,
+            funder: data.funder,
+            startDate: data.startDate,
+            durationMonths: data.durationMonths,
+            amountRequested: data.amountRequested,
+            amountReceived: data.amountReceived,
+          }}
+          submitLabel="Save changes"
+          cancelTo={programPath}
+          onSave={async (program) => {
+            await api.updateProgram(data.programId, program);
+            navigate(programPath);
+          }}
+        />
+      </section>
     </div>
   );
 }
