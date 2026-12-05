@@ -8,6 +8,7 @@
  *   GET  /api/v2/programs              all programs, newest first; ?q= searches name and funder
  *   GET  /api/v2/programs/:programId   one program, with its outcomes
  *   PUT  /api/v2/programs/:programId   edit a program; same rules as creating one
+ *   DELETE /api/v2/programs/:programId   delete a program with no outcomes, permanently
  *
  * Outcomes:
  *   POST /api/v2/outcomes              record an outcome; every field required
@@ -367,6 +368,40 @@ async function updateProgram(event, programId) {
   return json(200, toProgram(program));
 }
 
+/**
+ * Delete a program, permanently — but only once it has no outcomes, so one
+ * delete can never take a program's recorded history with it. Answers 204
+ * with no body; 409 if outcomes remain.
+ */
+async function deleteProgram(event, programId) {
+  const outcomes = await outcomesForProgram(programId);
+  if (outcomes.length > 0) {
+    throw new HttpError(
+      409,
+      "program_has_outcomes",
+      "A program must have no outcomes to be deleted.",
+    );
+  }
+
+  try {
+    await db.send(
+      new DeleteCommand({
+        TableName: PROGRAMS_TABLE,
+        Key: { programId },
+        // Only delete what's there, so a wrong id is a 404, not a silent success.
+        ConditionExpression: "attribute_exists(programId)",
+      }),
+    );
+  } catch (err) {
+    if (err?.name === "ConditionalCheckFailedException") {
+      throw new HttpError(404, "program_not_found", `No program with id ${programId}.`);
+    }
+    throw err;
+  }
+
+  return { statusCode: 204, headers: {}, body: "" };
+}
+
 async function getProgram(event, programId) {
   const program = await findProgram(programId);
   if (!program) {
@@ -541,6 +576,7 @@ const routes = [
   { method: "GET", path: /\/v2\/programs\/?$/, handle: listPrograms },
   { method: "GET", path: /\/v2\/programs\/([^/]+)\/?$/, handle: getProgram },
   { method: "PUT", path: /\/v2\/programs\/([^/]+)\/?$/, handle: updateProgram },
+  { method: "DELETE", path: /\/v2\/programs\/([^/]+)\/?$/, handle: deleteProgram },
   { method: "POST", path: /\/v2\/outcomes\/?$/, handle: createOutcome },
   { method: "GET", path: /\/v2\/outcomes\/?$/, handle: listOutcomes },
   { method: "PUT", path: /\/v2\/outcomes\/([^/]+)\/?$/, handle: updateOutcome },
