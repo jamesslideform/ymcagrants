@@ -1,5 +1,6 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 
+import { EditOutcomePage } from "./pages/EditOutcomePage";
 import { GrantDetailPage } from "./pages/GrantDetailPage";
 import { GrantsPage } from "./pages/GrantsPage";
 import { NewGrantPage } from "./pages/NewGrantPage";
@@ -64,6 +65,7 @@ export function App() {
           <Route path="/outcomes" element={<OutcomesPage />} />
           <Route path="/outcomes/new" element={<NewOutcomePage />} />
           <Route path="/outcomes/:outcomeId" element={<OutcomeDetailPage />} />
+          <Route path="/outcomes/:outcomeId/edit" element={<EditOutcomePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

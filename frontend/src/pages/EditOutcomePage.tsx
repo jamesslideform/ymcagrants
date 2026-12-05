@@ -1,0 +1,96 @@
+import { Link, useNavigate, useParams } from "react-router-dom";
+
+import { api } from "../api/client";
+import { OutcomeForm } from "../components/OutcomeForm";
+import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
+import { useApiResource } from "../hooks/useApiResource";
+import type { ListResponse, Program, ProgramOutcome } from "../types";
+
+/**
+ * Edit an outcome with the same form used to record one, filled in with its
+ * current values. The program is shown but fixed; the logo is kept unless
+ * it's changed or removed. Saving returns to the outcome's page.
+ */
+export function EditOutcomePage() {
+  const { outcomeId } = useParams<{ outcomeId: string }>();
+  const navigate = useNavigate();
+
+  // No single-outcome endpoint: pick it out of the list, as the detail page does.
+  const outcomes = useApiResource<ListResponse<ProgramOutcome>>(
+    () => api.listProgramOutcomes(),
+    [outcomeId],
+  );
+  const programs = useApiResource<ListResponse<Program>>(() => api.listPrograms(), []);
+
+  if (outcomes.isLoading || programs.isLoading) {
+    return <StateMessage title="Loading outcome…" />;
+  }
+  const loadError = outcomes.error ?? programs.error;
+  if (loadError) {
+    return <ApiErrorMessage error={loadError} />;
+  }
+
+  const outcome: ProgramOutcome | undefined = outcomes.data?.items.find(
+    (item) => item.outcomeId === outcomeId,
+  );
+  if (!outcome) {
+    return (
+      <StateMessage title="No such outcome" tone="warning">
+        <p>
+          Nothing is stored under <code>{outcomeId}</code>.{" "}
+          <Link to="/outcomes">Back to all outcomes</Link>.
+        </p>
+      </StateMessage>
+    );
+  }
+
+  const programOptions = (programs.data?.items ?? []).map((program) => ({
+    value: program.programId,
+    label: program.name,
+  }));
+  const outcomePath = `/outcomes/${outcome.outcomeId}`;
+
+  return (
+    <div className="stack stack--narrow">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+        <Link to="/outcomes">Outcomes</Link>
+        <span aria-hidden="true"> / </span>
+        <Link to={outcomePath}>{outcome.initiative}</Link>
+        <span aria-hidden="true"> / </span>
+        <span>Edit</span>
+      </nav>
+
+      <div className="page-head">
+        <div>
+          <h1 className="page-head__title">Edit outcome</h1>
+          <p className="page-head__subtitle">
+            Counts and categories only — never a client&apos;s name or case detail.
+          </p>
+        </div>
+      </div>
+
+      <section className="panel">
+        <OutcomeForm
+          initial={{
+            programId: outcome.programId,
+            initiative: outcome.initiative,
+            countyEntries: outcome.countyEntries,
+            description: outcome.description,
+            goal: outcome.goal,
+            result: outcome.result,
+          }}
+          programOptions={programOptions}
+          programLocked
+          programHint="An outcome stays with its program"
+          currentLogoUrl={outcome.logoUrl}
+          submitLabel="Save changes"
+          cancelTo={outcomePath}
+          onSave={async (changes) => {
+            await api.updateProgramOutcome(outcome.outcomeId, changes);
+            navigate(outcomePath);
+          }}
+        />
+      </section>
+    </div>
+  );
+}

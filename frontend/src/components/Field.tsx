@@ -59,6 +59,8 @@ interface SelectFieldProps {
   options: readonly SelectOption[];
   onChange: (name: string, value: string) => void;
   required?: boolean;
+  /** Shown but not changeable. */
+  disabled?: boolean;
   placeholder?: string;
   hint?: ReactNode;
 }
@@ -70,6 +72,7 @@ export function SelectField({
   options,
   onChange,
   required = false,
+  disabled = false,
   placeholder,
   hint,
 }: SelectFieldProps) {
@@ -85,6 +88,7 @@ export function SelectField({
         className="field__input"
         value={value}
         required={required}
+        disabled={disabled}
         onChange={(event) => onChange(name, event.target.value)}
       >
         {placeholder ? <option value="">{placeholder}</option> : null}
