@@ -13,7 +13,7 @@
  * Outcomes:
  *   POST /api/v2/outcomes              record an outcome; every field required
  *   GET  /api/v2/outcomes              all outcomes, newest first; ?programId= narrows to one program
- *   PUT  /api/v2/outcomes/:outcomeId   edit an outcome; same rules as recording one
+ *   PUT  /api/v2/outcomes/:outcomeId   edit an outcome; ?programId=<current> to move it to the body's program
  *   DELETE /api/v2/outcomes/:outcomeId?programId=…   delete an outcome, permanently
  *
  * Images:
@@ -29,6 +29,7 @@ import {
   PutCommand,
   QueryCommand,
   ScanCommand,
+  TransactWriteCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
@@ -430,14 +431,6 @@ async function createOutcome(event) {
 }
 
 /**
- * Edit an outcome. The body is the same as recording one, and programId must
- * be the outcome's current program — moving an outcome isn't supported yet.
- *
- * The logo stays as it was unless the body sends a new logoUrl: a fresh upload,
- * or the placeholder path when the user removes the image. createdAt is kept,
- * so an edit doesn't move the outcome up the newest-first lists.
- */
-/**
  * Delete an outcome, permanently. Outcomes are stored under their program, so
  * the request names it: ?programId=…. Answers 204 with no body.
  *
@@ -472,16 +465,33 @@ async function deleteOutcome(event, outcomeId) {
   return { statusCode: 204, headers: {}, body: "" };
 }
 
+/**
+ * Edit an outcome. The body is the same as recording one; its programId is the
+ * program the outcome should belong to. To move an outcome, also name its
+ * current program in the query — ?programId=… — and send the new one in the
+ * body. Without the query, the body's programId is taken as the current one.
+ *
+ * Outcomes are keyed by program, and a key can't change in place, so a move
+ * writes the outcome under the new program and deletes the old copy in one
+ * transaction: it ends up under exactly one program, never both or neither.
+ * The outcomeId stays the same, so links to it keep working.
+ *
+ * The logo stays as it was unless the body sends a new logoUrl: a fresh upload,
+ * or the placeholder path when the user removes the image. createdAt is kept,
+ * so an edit doesn't move the outcome up the newest-first lists.
+ */
 async function updateOutcome(event, outcomeId) {
   const input = parseBody(event);
   const fields = validateOutcome(input);
+  const currentProgramId =
+    event.queryStringParameters?.programId?.trim() || fields.programId;
 
   // An exact-key Query: uses the Query permission the role already has.
   const { Items } = await db.send(
     new QueryCommand({
       TableName: OUTCOMES_TABLE,
       KeyConditionExpression: "programId = :programId AND outcomeId = :outcomeId",
-      ExpressionAttributeValues: { ":programId": fields.programId, ":outcomeId": outcomeId },
+      ExpressionAttributeValues: { ":programId": currentProgramId, ":outcomeId": outcomeId },
     }),
   );
   const existing = Items?.[0];
@@ -489,8 +499,13 @@ async function updateOutcome(event, outcomeId) {
     throw new HttpError(
       404,
       "outcome_not_found",
-      `No outcome with id ${outcomeId} under program ${fields.programId}.`,
+      `No outcome with id ${outcomeId} under program ${currentProgramId}.`,
     );
+  }
+
+  const isMove = fields.programId !== currentProgramId;
+  if (isMove && !(await findProgram(fields.programId))) {
+    throw new HttpError(404, "program_not_found", `No program with id ${fields.programId}.`);
   }
 
   const sentLogo = typeof input.logoUrl === "string" && input.logoUrl.trim() !== "";
@@ -502,14 +517,50 @@ async function updateOutcome(event, outcomeId) {
     updatedAt: nowIso(),
   };
 
-  await db.send(
-    new PutCommand({
-      TableName: OUTCOMES_TABLE,
-      Item: outcome,
-      // Replace only what's there; an edit never creates an outcome.
-      ConditionExpression: "attribute_exists(outcomeId)",
-    }),
-  );
+  if (!isMove) {
+    await db.send(
+      new PutCommand({
+        TableName: OUTCOMES_TABLE,
+        Item: outcome,
+        // Replace only what's there; an edit never creates an outcome.
+        ConditionExpression: "attribute_exists(outcomeId)",
+      }),
+    );
+    return json(200, toOutcome(outcome));
+  }
+
+  try {
+    await db.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          {
+            Put: {
+              TableName: OUTCOMES_TABLE,
+              Item: outcome,
+              ConditionExpression: "attribute_not_exists(outcomeId)",
+            },
+          },
+          {
+            Delete: {
+              TableName: OUTCOMES_TABLE,
+              Key: { programId: currentProgramId, outcomeId },
+              ConditionExpression: "attribute_exists(outcomeId)",
+            },
+          },
+        ],
+      }),
+    );
+  } catch (err) {
+    if (err?.name === "TransactionCanceledException") {
+      // Something changed between the read and the write (another tab, say).
+      throw new HttpError(
+        409,
+        "outcome_changed",
+        "The outcome changed while it was being moved. Reload and try again.",
+      );
+    }
+    throw err;
+  }
 
   return json(200, toOutcome(outcome));
 }

@@ -185,14 +185,21 @@ export const api = {
   },
 
   /**
-   * Edit an outcome. Same body as recording one; programId must be its current
-   * program. Leave logoUrl out to keep the current logo.
+   * Edit an outcome. Same body as recording one; its programId is the program
+   * the outcome should belong to, and `currentProgramId` is the one it belongs
+   * to now — when they differ, the outcome moves. Leave logoUrl out to keep the
+   * current logo.
    */
   updateProgramOutcome(
     outcomeId: string,
     outcome: ProgramOutcomeInput,
+    currentProgramId: string,
   ): Promise<ProgramOutcome> {
-    return request<ProgramOutcome>(`/v2/outcomes/${outcomeId}`, { method: "PUT", body: outcome });
+    return request<ProgramOutcome>(`/v2/outcomes/${outcomeId}`, {
+      method: "PUT",
+      query: { programId: currentProgramId },
+      body: outcome,
+    });
   },
 
   /**
