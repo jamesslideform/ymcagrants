@@ -188,6 +188,17 @@ export const api = {
   },
 
   /**
+   * Delete an outcome, permanently. Outcomes are stored under their program,
+   * so the request names it. Resolves with nothing (the API answers 204).
+   */
+  deleteProgramOutcome(outcomeId: string, programId: string): Promise<void> {
+    return request<void>(`/v2/outcomes/${outcomeId}`, {
+      method: "DELETE",
+      query: { programId },
+    });
+  },
+
+  /**
    * Upload an initiative logo to S3 through the API. `data` is the image as
    * base64 (a data: URL is fine). Returns the CloudFront URL to save as logoUrl.
    */
