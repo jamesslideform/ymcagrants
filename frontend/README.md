@@ -21,15 +21,25 @@ No login: anyone with the app can view, add, edit, and delete programs and outco
 
 ## Screens
 
+The nav has three tabs: **Overview**, **Programs**, and **Outcomes**. Program pages keep
+their original `/grants` paths, and routing is by hash (`/#/grants/…`), so the address bar
+shows `grants` even though every screen says "program".
+
 | Route | Screen |
 | --- | --- |
-| `/` | Overview — funding, grants by status, deadlines, outcomes by zip |
-| `/grants` | All grants, filter by status, search name and funder |
-| `/grants/new` | Add a grant |
-| `/grants/:grantId` | One grant and every outcome on it |
-| `/grants/:grantId/outcomes/new` | Record an outcome, grant pre-filled |
-| `/outcomes` | By-zip rollup and all records |
-| `/outcomes/new` | Record an outcome |
+| `/` | Overview — Funding Summary and People Served by County pies, and each program's funding bar |
+| `/grants` | Programs — table of amounts requested, received, and people served; search by name or funder |
+| `/grants/new` | For for adding a new Program |
+| `/grants/:grantId` | One program — Funding, People Served, and Program Schedule pies, and the program's associated outcomes |
+| `/grants/:grantId/edit` | Edit a program, or delete. A program MUST have no outcomes to be eligible for deletion|
+| `/grants/:grantId/outcomes/new` | Record or add an outcome to a program |
+| `/outcomes` | Outcomes — East Tennessee county map and all records, newest first |
+| `/outcomes/new` | Record or add an outcome to a program |
+| `/outcomes/:outcomeId` | One outcome — initiative logo, county map, description, goal, and result |
+| `/outcomes/:outcomeId/edit` | Edit an outcome, move it to another program, or delete it |
+
+Names link through: a program's name opens its page, an initiative opens its outcome, and
+the last name in a page's breadcrumb opens its edit form.
 
 ## Layout
 
