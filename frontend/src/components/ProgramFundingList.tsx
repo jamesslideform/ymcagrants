@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import { formatMoney } from "../format";
 import type { DecimalString, Program } from "../types";
 
@@ -63,7 +65,9 @@ export function ProgramFundingList({ programs }: { programs: readonly Program[] 
         return (
           <li key={program.programId} className="bar-list__item">
             <div className="bar-list__header">
-              <span className="bar-list__label">{program.name}</span>
+              <Link to={`/grants/${program.programId}`} className="bar-list__label">
+                {program.name}
+              </Link>
               {funding.label ? (
                 <span className="bar-list__value">{funding.label}</span>
               ) : null}

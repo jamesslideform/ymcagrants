@@ -457,9 +457,10 @@ a {
   font-size: 0.875rem;
 }
 
+/* Program names link to their pages: brand purple, like the app's other links. */
 .bar-list__label {
   font-weight: 600;
-  color: var(--ink);
+  color: var(--brand);
   text-decoration: none;
 }
 
