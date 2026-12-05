@@ -876,6 +876,19 @@ a {
   margin: 0;
 }
 
+/* Lets a disabled button's hint show on hover: the wrapper takes the pointer. */
+.disabled-hint {
+  display: inline-block;
+}
+
+.disabled-hint .button:disabled {
+  pointer-events: none;
+}
+
+.disabled-hint:has(.button:disabled) {
+  cursor: not-allowed;
+}
+
 .edit-head__status {
   font-size: 0.8125rem;
   font-weight: 600;
