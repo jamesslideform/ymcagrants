@@ -7,6 +7,7 @@
  *   POST /api/v2/programs              create a program; every field required
  *   GET  /api/v2/programs              all programs, newest first; ?q= searches name and funder
  *   GET  /api/v2/programs/:programId   one program, with its outcomes
+ *   PUT  /api/v2/programs/:programId   edit a program; same rules as creating one
  *
  * Outcomes:
  *   POST /api/v2/outcomes              record an outcome; every field required
@@ -229,6 +230,8 @@ function toProgram(item) {
     amountRequested: Number(item.amountRequested).toFixed(2),
     amountReceived: Number(item.amountReceived).toFixed(2),
     createdAt: item.createdAt,
+    // Only on programs that have been edited.
+    updatedAt: item.updatedAt,
   };
 }
 
@@ -330,6 +333,38 @@ async function listPrograms(event) {
     .sort(byNewest);
 
   return list(programs);
+}
+
+/**
+ * Edit a program. The body is the same as creating one, and every field is
+ * required. createdAt is kept, so an edit doesn't move the program up the
+ * newest-first lists; its outcomes stay attached, since its id doesn't change.
+ */
+async function updateProgram(event, programId) {
+  const fields = validateProgram(parseBody(event));
+
+  const existing = await findProgram(programId);
+  if (!existing) {
+    throw new HttpError(404, "program_not_found", `No program with id ${programId}.`);
+  }
+
+  const program = {
+    programId,
+    ...fields,
+    createdAt: existing.createdAt,
+    updatedAt: nowIso(),
+  };
+
+  await db.send(
+    new PutCommand({
+      TableName: PROGRAMS_TABLE,
+      Item: program,
+      // Replace only what's there; an edit never creates a program.
+      ConditionExpression: "attribute_exists(programId)",
+    }),
+  );
+
+  return json(200, toProgram(program));
 }
 
 async function getProgram(event, programId) {
@@ -470,6 +505,7 @@ const routes = [
   { method: "POST", path: /\/v2\/programs\/?$/, handle: createProgram },
   { method: "GET", path: /\/v2\/programs\/?$/, handle: listPrograms },
   { method: "GET", path: /\/v2\/programs\/([^/]+)\/?$/, handle: getProgram },
+  { method: "PUT", path: /\/v2\/programs\/([^/]+)\/?$/, handle: updateProgram },
   { method: "POST", path: /\/v2\/outcomes\/?$/, handle: createOutcome },
   { method: "GET", path: /\/v2\/outcomes\/?$/, handle: listOutcomes },
   { method: "PUT", path: /\/v2\/outcomes\/([^/]+)\/?$/, handle: updateOutcome },

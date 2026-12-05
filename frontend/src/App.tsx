@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 
 import { EditOutcomePage } from "./pages/EditOutcomePage";
+import { EditProgramPage } from "./pages/EditProgramPage";
 import { GrantDetailPage } from "./pages/GrantDetailPage";
 import { GrantsPage } from "./pages/GrantsPage";
 import { NewGrantPage } from "./pages/NewGrantPage";
@@ -61,6 +62,7 @@ export function App() {
           <Route path="/grants" element={<GrantsPage />} />
           <Route path="/grants/new" element={<NewGrantPage />} />
           <Route path="/grants/:grantId" element={<GrantDetailPage />} />
+          <Route path="/grants/:grantId/edit" element={<EditProgramPage />} />
           <Route path="/grants/:grantId/outcomes/new" element={<NewOutcomePage />} />
           <Route path="/outcomes" element={<OutcomesPage />} />
           <Route path="/outcomes/new" element={<NewOutcomePage />} />
