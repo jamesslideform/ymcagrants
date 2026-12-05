@@ -171,6 +171,14 @@ export const api = {
     return request<Program>(`/v2/programs/${programId}`, { method: "PUT", body: program });
   },
 
+  /**
+   * Delete a program, permanently. The API refuses (409) while the program
+   * still has outcomes. Resolves with nothing (the API answers 204).
+   */
+  deleteProgram(programId: string): Promise<void> {
+    return request<void>(`/v2/programs/${programId}`, { method: "DELETE" });
+  },
+
   /** Record an outcome against a program. Every field is required. */
   createProgramOutcome(outcome: ProgramOutcomeInput): Promise<ProgramOutcome> {
     return request<ProgramOutcome>("/v2/outcomes", { method: "POST", body: outcome });
@@ -185,6 +193,17 @@ export const api = {
     outcome: ProgramOutcomeInput,
   ): Promise<ProgramOutcome> {
     return request<ProgramOutcome>(`/v2/outcomes/${outcomeId}`, { method: "PUT", body: outcome });
+  },
+
+  /**
+   * Delete an outcome, permanently. Outcomes are stored under their program,
+   * so the request names it. Resolves with nothing (the API answers 204).
+   */
+  deleteProgramOutcome(outcomeId: string, programId: string): Promise<void> {
+    return request<void>(`/v2/outcomes/${outcomeId}`, {
+      method: "DELETE",
+      query: { programId },
+    });
   },
 
   /**

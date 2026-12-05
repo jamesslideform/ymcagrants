@@ -90,6 +90,7 @@ export function OutcomeForm({
   submitLabel,
   cancelTo,
   onSave,
+  locked = false,
 }: {
   initial: OutcomeFormValues;
   programOptions: readonly SelectOption[];
@@ -102,6 +103,8 @@ export function OutcomeForm({
   cancelTo: string;
   /** Saves the outcome; the page decides where to go afterwards. */
   onSave: (outcome: ProgramOutcomeInput) => Promise<void>;
+  /** Everything disabled — e.g. while the page deletes this outcome. */
+  locked?: boolean;
 }) {
   const [form, setForm] = useState<FormState>({
     programId: initial.programId,
@@ -194,154 +197,163 @@ export function OutcomeForm({
   return (
     <>
       <form onSubmit={handleSubmit}>
-        <div className="field-grid outcome-form__row">
-          <SelectField
-            label="Program"
-            name="programId"
-            value={form.programId}
-            options={programOptions}
-            onChange={handleChange}
-            required
-            disabled={programLocked}
-            placeholder="Select a program…"
-            hint={programHint}
-          />
-          <Field
-            label="Initiative"
-            name="initiative"
-            value={form.initiative}
-            onChange={handleChange}
-            required
-            placeholder="Financial Assistance"
-          />
-        </div>
-
-        <div className="field-grid outcome-form__row">
-          <SelectField
-            label="County"
-            name="county"
-            value={form.county}
-            options={COUNTY_OPTIONS}
-            onChange={handleChange}
-            placeholder="Select a county…"
-          />
-          <Field
-            label="People served"
-            name="peopleServed"
-            type="number"
-            value={form.peopleServed}
-            onChange={handleChange}
-            placeholder="412"
-            hint="Whole numbers only"
-          />
-        </div>
-
-        <div className="outcome-form__add">
-          <button
-            type="button"
-            className="button"
-            disabled={!canAddCounty}
-            onClick={handleAddCounty}
-          >
-            Add county and People Served
-          </button>
-        </div>
-
-        {entries.length > 0 ? (
-          <div className="outcome-form__entries">
-            <h2 className="panel__title">County Entries</h2>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">County</th>
-                  <th scope="col">People served</th>
-                  <th scope="col">
-                    <span className="visually-hidden">Remove</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((entry) => (
-                  <tr key={entry.county}>
-                    <td>{entry.county}</td>
-                    <td>{formatNumber(entry.peopleServed)}</td>
-                    <td className="outcome-form__remove-cell">
-                      <button
-                        type="button"
-                        className="link-button"
-                        onClick={() => handleRemoveCounty(entry.county)}
-                        aria-label={`Remove ${entry.county}`}
-                      >
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">Total</th>
-                  <td>{formatNumber(totalServed)}</td>
-                  <td />
-                </tr>
-              </tfoot>
-            </table>
+        {/* A disabled fieldset disables every field and button inside it at once. */}
+        <fieldset className="form-fieldset" disabled={locked}>
+          <div className="field-grid outcome-form__row">
+            <SelectField
+              label="Program"
+              name="programId"
+              value={form.programId}
+              options={programOptions}
+              onChange={handleChange}
+              required
+              disabled={programLocked}
+              placeholder="Select a program…"
+              hint={programHint}
+            />
+            <Field
+              label="Initiative"
+              name="initiative"
+              value={form.initiative}
+              onChange={handleChange}
+              required
+              placeholder="Financial Assistance"
+            />
           </div>
-        ) : null}
 
-        <div className="field-grid field-grid--full outcome-form__details">
-          <TextAreaField
-            label="Description of funding"
-            name="descriptionOfFunding"
-            value={form.descriptionOfFunding}
-            onChange={handleChange}
-            required
-            placeholder="After-school programming at the downtown branch"
-          />
-          <TextAreaField
-            label="Goal"
-            name="goal"
-            value={form.goal}
-            onChange={handleChange}
-            required
-            rows={2}
-            placeholder="Serve 350 youth by the third quarter"
-          />
-          <TextAreaField
-            label="Result"
-            name="result"
-            value={form.result}
-            onChange={handleChange}
-            required
-            placeholder="Met the target of 350 by the third quarter"
-          />
-        </div>
+          <div className="field-grid outcome-form__row">
+            <SelectField
+              label="County"
+              name="county"
+              value={form.county}
+              options={COUNTY_OPTIONS}
+              onChange={handleChange}
+              placeholder="Select a county…"
+            />
+            <Field
+              label="People served"
+              name="peopleServed"
+              type="number"
+              value={form.peopleServed}
+              onChange={handleChange}
+              placeholder="412"
+              hint="Whole numbers only"
+            />
+          </div>
 
-        {/* Image on the left; save and cancel at the right end. */}
-        <div className="form-actions form-actions--split">
-          <InitiativeImagePicker
-            file={imageFile}
-            onChange={setImageFile}
-            currentUrl={logoUrl}
-            onRemoveCurrent={
-              logoUrl !== undefined && logoUrl !== DEFAULT_LOGO_URL
-                ? () => setLogoUrl(DEFAULT_LOGO_URL)
-                : undefined
-            }
-          />
-          <div className="form-actions__end">
+          <div className="outcome-form__add">
             <button
-              type="submit"
-              className="button button--primary"
-              disabled={!canSave || isSaving}
+              type="button"
+              className="button"
+              disabled={!canAddCounty}
+              onClick={handleAddCounty}
             >
-              {isSaving ? "Saving…" : submitLabel}
+              Add county and People Served
             </button>
-            <Link className="button" to={cancelTo}>
-              Cancel
-            </Link>
           </div>
-        </div>
+
+          {entries.length > 0 ? (
+            <div className="outcome-form__entries">
+              <h2 className="panel__title">County Entries</h2>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th scope="col">County</th>
+                    <th scope="col">People served</th>
+                    <th scope="col">
+                      <span className="visually-hidden">Remove</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {entries.map((entry) => (
+                    <tr key={entry.county}>
+                      <td>{entry.county}</td>
+                      <td>{formatNumber(entry.peopleServed)}</td>
+                      <td className="outcome-form__remove-cell">
+                        <button
+                          type="button"
+                          className="link-button"
+                          onClick={() => handleRemoveCounty(entry.county)}
+                          aria-label={`Remove ${entry.county}`}
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total</th>
+                    <td>{formatNumber(totalServed)}</td>
+                    <td />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          ) : null}
+
+          <div className="field-grid field-grid--full outcome-form__details">
+            <TextAreaField
+              label="Description of funding"
+              name="descriptionOfFunding"
+              value={form.descriptionOfFunding}
+              onChange={handleChange}
+              required
+              placeholder="After-school programming at the downtown branch"
+            />
+            <TextAreaField
+              label="Goal"
+              name="goal"
+              value={form.goal}
+              onChange={handleChange}
+              required
+              rows={2}
+              placeholder="Serve 350 youth by the third quarter"
+            />
+            <TextAreaField
+              label="Result"
+              name="result"
+              value={form.result}
+              onChange={handleChange}
+              required
+              placeholder="Met the target of 350 by the third quarter"
+            />
+          </div>
+
+          {/* Image on the left; save and cancel at the right end. */}
+          <div className="form-actions form-actions--split">
+            <InitiativeImagePicker
+              file={imageFile}
+              onChange={setImageFile}
+              currentUrl={logoUrl}
+              onRemoveCurrent={
+                logoUrl !== undefined && logoUrl !== DEFAULT_LOGO_URL
+                  ? () => setLogoUrl(DEFAULT_LOGO_URL)
+                  : undefined
+              }
+            />
+            <div className="form-actions__end">
+              <button
+                type="submit"
+                className="button button--primary"
+                disabled={!canSave || isSaving}
+              >
+                {isSaving ? "Saving…" : submitLabel}
+              </button>
+              {locked ? (
+                <span className="button button--disabled" aria-disabled="true">
+                  Cancel
+                </span>
+              ) : (
+                <Link className="button" to={cancelTo}>
+                  Cancel
+                </Link>
+              )}
+            </div>
+          </div>
+        </fieldset>
       </form>
 
       {saveError ? <ApiErrorMessage error={saveError} /> : null}

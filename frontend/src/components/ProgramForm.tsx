@@ -67,12 +67,15 @@ export function ProgramForm({
   submitLabel,
   cancelTo,
   onSave,
+  locked = false,
 }: {
   initial: ProgramInput;
   submitLabel: string;
   cancelTo: string;
   /** Saves the program; the page decides where to go afterwards. */
   onSave: (program: ProgramInput) => Promise<void>;
+  /** Everything disabled — e.g. while the page deletes this program. */
+  locked?: boolean;
 }) {
   const [form, setForm] = useState<ProgramFormState>(() => toFormState(initial));
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -105,71 +108,80 @@ export function ProgramForm({
   return (
     <>
       <form onSubmit={handleSubmit}>
-        <div className="field-grid field-grid--single">
-          <Field
-            label="Program Name"
-            name="name"
-            value={form.name}
-            onChange={handleChange}
-            required
-            placeholder="Youth Development 2026"
-          />
-          <Field
-            label="Funder"
-            name="funder"
-            value={form.funder}
-            onChange={handleChange}
-            required
-            placeholder="United Way of Greater Knoxville"
-          />
-          <Field
-            label="Start Date"
-            required
-            name="startDate"
-            type="date"
-            value={form.startDate}
-            onChange={handleChange}
-          />
-          <Field
-            label="End Date"
-            required
-            name="endDate"
-            type="date"
-            value={form.endDate}
-            onChange={handleChange}
-            hint="After the start date"
-          />
-          <Field
-            label="Amount Requested"
-            required
-            name="amountRequested"
-            value={form.amountRequested}
-            onChange={handleChange}
-            placeholder="50000.00"
-          />
-          <Field
-            label="Amount Received"
-            required
-            name="amountReceived"
-            value={form.amountReceived}
-            onChange={handleChange}
-            placeholder="48000.00"
-            hint="Enter 0 until the award lands"
-          />
-        </div>
+        {/* A disabled fieldset disables every field and button inside it at once. */}
+        <fieldset className="form-fieldset" disabled={locked}>
+          <div className="field-grid field-grid--single">
+            <Field
+              label="Program Name"
+              name="name"
+              value={form.name}
+              onChange={handleChange}
+              required
+              placeholder="Youth Development 2026"
+            />
+            <Field
+              label="Funder"
+              name="funder"
+              value={form.funder}
+              onChange={handleChange}
+              required
+              placeholder="United Way of Greater Knoxville"
+            />
+            <Field
+              label="Start Date"
+              required
+              name="startDate"
+              type="date"
+              value={form.startDate}
+              onChange={handleChange}
+            />
+            <Field
+              label="End Date"
+              required
+              name="endDate"
+              type="date"
+              value={form.endDate}
+              onChange={handleChange}
+              hint="After the start date"
+            />
+            <Field
+              label="Amount Requested"
+              required
+              name="amountRequested"
+              value={form.amountRequested}
+              onChange={handleChange}
+              placeholder="50000.00"
+            />
+            <Field
+              label="Amount Received"
+              required
+              name="amountReceived"
+              value={form.amountReceived}
+              onChange={handleChange}
+              placeholder="48000.00"
+              hint="Enter 0 until the award lands"
+            />
+          </div>
 
-        <div className="form-actions">
-          <button
-            type="submit"
-            className="button button--primary"
-            disabled={!isComplete(form) || isSaving}
-          >
-            {isSaving ? "Saving…" : submitLabel}
-          </button>
-          <Link className="button" to={cancelTo}>
-            Cancel
-          </Link>
-        </div>
+          <div className="form-actions">
+            <button
+              type="submit"
+              className="button button--primary"
+              disabled={!isComplete(form) || isSaving}
+            >
+              {isSaving ? "Saving…" : submitLabel}
+            </button>
+            {locked ? (
+              <span className="button button--disabled" aria-disabled="true">
+                Cancel
+              </span>
+            ) : (
+              <Link className="button" to={cancelTo}>
+                Cancel
+              </Link>
+            )}
+          </div>
+        </fieldset>
       </form>
 
       {saveError ? <ApiErrorMessage error={saveError} /> : null}
