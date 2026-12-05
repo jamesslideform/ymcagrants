@@ -48,6 +48,28 @@ twice. `peopleServed` is the total of `countyEntries`, worked out here — never
 - A logo left out of an outcome edit keeps the current one; a blank one on create becomes
   the placeholder, `/brand/ymca-mark-purple.svg`.
 
+## Status codes
+
+Every error answers `{ error: { code, message } }`: `code` is stable and meant for code,
+`message` is meant for people. The frontend branches on the HTTP **status**, so a new
+`code` is safe to add but a changed status is not.
+
+| Status | `code` | When |
+| --- | --- | --- |
+| `200` | — | A read or an edit succeeded; the body is the record or list |
+| `201` | — | A program, outcome, or image was created; the body is the new record, or `{ logoUrl }` |
+| `204` | — | A delete succeeded; no body |
+| `400` | `invalid_body` | A request that needs a body arrived without one |
+| `400` | `invalid_json` | The body isn't a JSON object |
+| `404` | `not_found` | No route for that method and path |
+| `404` | `program_not_found` | No program with that id — on read, edit, delete, or as an outcome's (target) program |
+| `404` | `outcome_not_found` | No outcome with that id under the named program |
+| `409` | `program_has_outcomes` | Deleting a program that still has outcomes |
+| `409` | `outcome_changed` | Moving an outcome collided with another change; reload and retry |
+| `413` | `image_too_large` | An uploaded image is over 2 MB |
+| `422` | `validation_failed` | A field is missing or malformed; `message` names it |
+| `500` | `internal_error` | Anything unexpected — the cause is in the Lambda's CloudWatch logs. Also returned for uploads while `IMAGES_BASE_URL` isn't set |
+
 ## Where the data lives
 
 All in **us-east-1**.
