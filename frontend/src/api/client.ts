@@ -172,6 +172,17 @@ export const api = {
   },
 
   /**
+   * Edit an outcome. Same body as recording one; programId must be its current
+   * program. Leave logoUrl out to keep the current logo.
+   */
+  updateProgramOutcome(
+    outcomeId: string,
+    outcome: ProgramOutcomeInput,
+  ): Promise<ProgramOutcome> {
+    return request<ProgramOutcome>(`/v2/outcomes/${outcomeId}`, { method: "PUT", body: outcome });
+  },
+
+  /**
    * Upload an initiative logo to S3 through the API. `data` is the image as
    * base64 (a data: URL is fine). Returns the CloudFront URL to save as logoUrl.
    */

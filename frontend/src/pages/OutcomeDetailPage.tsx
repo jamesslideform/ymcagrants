@@ -55,7 +55,10 @@ export function OutcomeDetailPage() {
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <Link to="/outcomes">Outcomes</Link>
             <span aria-hidden="true"> / </span>
-            <span>{outcome.initiative}</span>
+            {/* The initiative here opens the outcome's edit form. */}
+            <Link to={`/outcomes/${outcome.outcomeId}/edit`} title="Edit this outcome">
+              {outcome.initiative}
+            </Link>
           </nav>
           <h1 className="page-head__title">{outcome.initiative}</h1>
           {program ? (
