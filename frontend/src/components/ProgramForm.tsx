@@ -11,7 +11,7 @@ interface ProgramFormState {
   name: string;
   funder: string;
   startDate: string;
-  durationMonths: string;
+  endDate: string;
   amountRequested: string;
   amountReceived: string;
 }
@@ -21,15 +21,15 @@ export const EMPTY_PROGRAM: ProgramInput = {
   name: "",
   funder: "",
   startDate: "",
-  durationMonths: 0,
+  endDate: "",
   amountRequested: "",
   amountReceived: "",
 };
 
 /**
  * Every field is required. The form only checks that nothing is blank; the
- * API checks the formats (a real date, whole months, money like "50000.00")
- * and its message is shown if one is off.
+ * API checks the rest (real dates, the end after the start, money like
+ * "50000.00") and its message is shown if something is off.
  */
 function isComplete(form: ProgramFormState): boolean {
   return Object.values(form).every((value) => value.trim() !== "");
@@ -40,19 +40,19 @@ function toProgramInput(form: ProgramFormState): ProgramInput {
     name: form.name.trim(),
     funder: form.funder.trim(),
     startDate: form.startDate,
-    durationMonths: Number(form.durationMonths.trim()),
+    endDate: form.endDate,
     amountRequested: form.amountRequested.trim(),
     amountReceived: form.amountReceived.trim(),
   };
 }
 
-/** A saved program as form text; a 0 duration means "not entered yet". */
+/** A saved program as form text. */
 function toFormState(program: ProgramInput): ProgramFormState {
   return {
     name: program.name,
     funder: program.funder,
     startDate: program.startDate,
-    durationMonths: program.durationMonths > 0 ? String(program.durationMonths) : "",
+    endDate: program.endDate,
     amountRequested: program.amountRequested,
     amountReceived: program.amountReceived,
   };
@@ -131,14 +131,13 @@ export function ProgramForm({
             onChange={handleChange}
           />
           <Field
-            label="Program Duration"
-            name="durationMonths"
-            type="number"
+            label="End Date"
             required
-            value={form.durationMonths}
+            name="endDate"
+            type="date"
+            value={form.endDate}
             onChange={handleChange}
-            placeholder="12"
-            hint="Months"
+            hint="After the start date"
           />
           <Field
             label="Amount Requested"

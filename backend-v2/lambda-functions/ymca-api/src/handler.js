@@ -133,14 +133,6 @@ function requiredDate(input, field) {
   return value;
 }
 
-function requiredMonths(input, field) {
-  const value = input[field];
-  if (!Number.isInteger(value) || value < 1) {
-    throw invalid(`${field} is required, as a whole number of months (1 or more).`);
-  }
-  return value;
-}
-
 /**
  * Money arrives as a decimal string ("48000.00") and is stored as a number.
  * `allowZero` is for amount received, which is 0 until the award lands.
@@ -158,11 +150,17 @@ function requiredMoney(input, field, { allowZero }) {
 }
 
 function validateProgram(input) {
+  const startDate = requiredDate(input, "startDate");
+  const endDate = requiredDate(input, "endDate");
+  // YYYY-MM-DD strings sort as dates, so a string comparison is enough.
+  if (endDate <= startDate) {
+    throw invalid("endDate must be after startDate.");
+  }
   return {
     name: requiredText(input, "name"),
     funder: requiredText(input, "funder"),
-    startDate: requiredDate(input, "startDate"),
-    durationMonths: requiredMonths(input, "durationMonths"),
+    startDate,
+    endDate,
     amountRequested: requiredMoney(input, "amountRequested", { allowZero: false }),
     amountReceived: requiredMoney(input, "amountReceived", { allowZero: true }),
   };
@@ -226,7 +224,7 @@ function toProgram(item) {
     name: item.name,
     funder: item.funder,
     startDate: item.startDate,
-    durationMonths: item.durationMonths,
+    endDate: item.endDate,
     amountRequested: Number(item.amountRequested).toFixed(2),
     amountReceived: Number(item.amountReceived).toFixed(2),
     createdAt: item.createdAt,

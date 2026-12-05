@@ -64,7 +64,7 @@ export function EditProgramPage() {
             name: data.name,
             funder: data.funder,
             startDate: data.startDate,
-            durationMonths: data.durationMonths,
+            endDate: data.endDate,
             amountRequested: data.amountRequested,
             amountReceived: data.amountReceived,
           }}
