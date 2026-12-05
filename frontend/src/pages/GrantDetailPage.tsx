@@ -44,7 +44,10 @@ export function GrantDetailPage() {
       <nav className="breadcrumb" aria-label="Breadcrumb">
         <Link to="/grants">Programs</Link>
         <span aria-hidden="true"> / </span>
-        <span>{data.name}</span>
+        {/* The program name here opens the program's edit form. */}
+        <Link to={`/grants/${data.programId}/edit`} title="Edit this program">
+          {data.name}
+        </Link>
       </nav>
 
       <div className="page-head">
