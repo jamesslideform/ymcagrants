@@ -9,11 +9,15 @@ npm run build      # typecheck, then production build into dist/
 npm run typecheck  # types only
 ```
 
-**It runs with no backend.** A stub API in `src/mocks/` answers `/api` from memory with
-example data, so every screen works from a clean clone. Status, architecture, and the
-migration plan live in [`../FRONTEND_TODO.md`](../FRONTEND_TODO.md) — read that first.
+**It runs against the live v2 API.** Every page reads and writes programs and outcomes
+through `/api/v2` — the Lambda function in
+[`../backend-v2/lambda-functions/ymca-api`](../backend-v2/lambda-functions/ymca-api). Turn
+that on in `frontend/.env.local` (see [Running against the live API](#switching-to-the-real-backend)).
+Without it the app starts on the old stub in `src/mocks/`, which only knows the v1 `/api`
+routes, so the pages load but show "no route" errors. Open work lives in
+[`../FRONTEND_TODO.md`](../FRONTEND_TODO.md).
 
-No login: the prototype runs as the grants manager.
+No login: anyone with the app can view, add, edit, and delete programs and outcomes.
 
 ## Screens
 
