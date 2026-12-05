@@ -36,7 +36,7 @@ export function App() {
             height={80}
           />
           <span className="app__brand-text">
-            <span className="app__title">Grants &amp; Outcomes</span>
+            <span className="app__title">Programs &amp; Outcomes</span>
             <span className="app__subtitle">YMCA of East Tennessee</span>
           </span>
         </div>
