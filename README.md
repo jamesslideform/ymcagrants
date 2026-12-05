@@ -153,15 +153,19 @@ phrasing of a question the next funder will ask differently.
 
 From the YMCA packet. Design rules, not disclaimers.
 
-- **Client privacy.** Social work detail stays out of this system. Store counts and
-  categories, not cases. `socialStatus` is a category like "youth 6-12"; outcome records
-  describe a group in a zip code, never a person.
-- **Staff time.** Data entry happens between other jobs. Sensible defaults, nothing
-  retyped from what DaxKo already knows.
-- **Imperfect data.** Partial records must save. Only name and funder are required on a
-  grant. Flag gaps instead of blocking the form.
-- **Budget and handoff.** Boring, cheap hosting. Export everything. Assume whoever
-  maintains this in a year was not at the hackathon.
+- **Client privacy.** Social work detail stays out of this system. Outcomes record counts
+  of people served by county — a group in a place, never a person. There is no field for a
+  name, address, date of birth, or case note.
+- **Staff time.** Data entry happens between other jobs. The forms stay short, counties
+  come from a list rather than being typed, and a county entered twice cumulatively adds.
+- **Complete records.** The packet started from "partial records must save"; the demo
+  went the other way. Every field on a program and an outcome is required, so every chart
+  and total is built on complete data. If real entry shows staff need to save drafts, that
+  is the rule to revisit.
+- **Budget and handoff.** Boring, cheap hosting: Lambda, DynamoDB, S3, and CloudFront, all
+  pay-per-request and effectively free at this volume. Assume whoever maintains this in a
+  year was not at the hackathon — the READMEs and the v2 backend README are written for
+  them. Export is still to come.
 
 ## How we work
 
