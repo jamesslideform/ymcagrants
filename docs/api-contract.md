@@ -1,5 +1,7 @@
 # API contract — proof of concept
 
+> **Legacy (v1).** This describes the original `/api/grants` API, which still runs but the app no longer uses. The live API is v2 (`/api/v2`), in [`backend-v2/lambda-functions/ymca-api`](../backend-v2/lambda-functions/ymca-api).
+
 The agreement between `frontend/` (James) and `backend/` (Mike). The frontend's client
 (`frontend/src/api/client.ts`) and types (`frontend/src/types.ts`) are written against this
 document.

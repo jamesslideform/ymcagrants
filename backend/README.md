@@ -1,5 +1,7 @@
 # Backend
 
+> **Legacy (v1).** This is the original proof-of-concept backend behind `/api/grants`; it still runs, but the app no longer uses it. The live API is v2 (`/api/v2`), in [`backend-v2/lambda-functions/ymca-api`](../backend-v2/lambda-functions/ymca-api).
+
 **Owner: Mike.** Node + AWS, DynamoDB for storage, per the kickoff whiteboard. The shape
 inside this directory is yours — what follows is only what the rest of the project depends
 on.
