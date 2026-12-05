@@ -21,14 +21,14 @@ export function GrantDetailPage() {
   );
 
   if (isLoading) {
-    return <StateMessage title="Loading grant…" />;
+    return <StateMessage title="Loading program…" />;
   }
   if (error) {
     return error.isNotFound ? (
-      <StateMessage title="No such grant" tone="warning">
+      <StateMessage title="No such program" tone="warning">
         <p>
           Nothing is stored under <code>{grantId}</code>.{" "}
-          <Link to="/grants">Back to all grants</Link>.
+          <Link to="/grants">Back to all programs</Link>.
         </p>
       </StateMessage>
     ) : (
@@ -36,7 +36,7 @@ export function GrantDetailPage() {
     );
   }
   if (!data) {
-    return <StateMessage title="No grant data" />;
+    return <StateMessage title="No program data" />;
   }
 
   return (
