@@ -84,7 +84,6 @@ function addEntry(
 export function OutcomeForm({
   initial,
   programOptions,
-  programLocked = false,
   programHint,
   currentLogoUrl,
   submitLabel,
@@ -94,8 +93,6 @@ export function OutcomeForm({
 }: {
   initial: OutcomeFormValues;
   programOptions: readonly SelectOption[];
-  /** Shown but not changeable — editing can't move an outcome yet. */
-  programLocked?: boolean;
   programHint?: string;
   /** Editing only: the outcome's saved logo. */
   currentLogoUrl?: string;
@@ -207,7 +204,6 @@ export function OutcomeForm({
               options={programOptions}
               onChange={handleChange}
               required
-              disabled={programLocked}
               placeholder="Select a program…"
               hint={programHint}
             />

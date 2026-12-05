@@ -9,8 +9,9 @@ import type { ListResponse, Program, ProgramOutcome } from "../types";
 
 /**
  * Edit an outcome with the same form used to record one, filled in with its
- * current values. The program is shown but fixed; the logo is kept unless
- * it's changed or removed. Saving returns to the outcome's page.
+ * current values. Picking a different program moves the outcome to it; the
+ * logo is kept unless it's changed or removed. Saving returns to the outcome's
+ * page.
  *
  * Deleting is here too: confirmed first, then everything on the page is locked
  * until it finishes, and it returns to the Outcomes page.
@@ -122,14 +123,13 @@ export function EditOutcomePage() {
             result: outcome.result,
           }}
           programOptions={programOptions}
-          programLocked
-          programHint="An outcome stays with its program"
           currentLogoUrl={outcome.logoUrl}
           submitLabel="Save changes"
           cancelTo={outcomePath}
           locked={isDeleting}
           onSave={async (changes) => {
-            await api.updateProgramOutcome(outcome.outcomeId, changes);
+            // Sends the program it's under now, so a new choice moves it.
+            await api.updateProgramOutcome(outcome.outcomeId, changes, outcome.programId);
             navigate(outcomePath);
           }}
         />
