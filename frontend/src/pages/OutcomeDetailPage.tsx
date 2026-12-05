@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 
 import { api } from "../api/client";
+import { CountyMap } from "../components/CountyMap";
 import { ApiErrorMessage, StateMessage } from "../components/StateMessage";
 import { formatNumber } from "../format";
 import { useApiResource } from "../hooks/useApiResource";
@@ -77,6 +78,11 @@ export function OutcomeDetailPage() {
           alt={`${outcome.initiative} logo`}
         />
       </div>
+
+      {/* The same map as the Outcomes page, shaded from this outcome's counties. */}
+      <section className="panel">
+        <CountyMap counties={outcome.countyEntries} />
+      </section>
     </div>
   );
 }
