@@ -13,6 +13,7 @@
  *   POST /api/v2/outcomes              record an outcome; every field required
  *   GET  /api/v2/outcomes              all outcomes, newest first; ?programId= narrows to one program
  *   PUT  /api/v2/outcomes/:outcomeId   edit an outcome; same rules as recording one
+ *   DELETE /api/v2/outcomes/:outcomeId?programId=…   delete an outcome, permanently
  *
  * Images:
  *   POST /api/v2/images                upload an initiative logo to S3; returns its CloudFront URL
@@ -22,6 +23,7 @@ import { randomUUID } from "node:crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   DynamoDBDocumentClient,
+  DeleteCommand,
   GetCommand,
   PutCommand,
   QueryCommand,
@@ -400,6 +402,41 @@ async function createOutcome(event) {
  * or the placeholder path when the user removes the image. createdAt is kept,
  * so an edit doesn't move the outcome up the newest-first lists.
  */
+/**
+ * Delete an outcome, permanently. Outcomes are stored under their program, so
+ * the request names it: ?programId=…. Answers 204 with no body.
+ *
+ * The outcome's uploaded logo, if any, stays in S3 — harmless at demo size.
+ */
+async function deleteOutcome(event, outcomeId) {
+  const programId = event.queryStringParameters?.programId?.trim();
+  if (!programId) {
+    throw invalid("programId is required, as a query parameter: ?programId=….");
+  }
+
+  try {
+    await db.send(
+      new DeleteCommand({
+        TableName: OUTCOMES_TABLE,
+        Key: { programId, outcomeId },
+        // Only delete what's there, so a wrong id is a 404, not a silent success.
+        ConditionExpression: "attribute_exists(outcomeId)",
+      }),
+    );
+  } catch (err) {
+    if (err?.name === "ConditionalCheckFailedException") {
+      throw new HttpError(
+        404,
+        "outcome_not_found",
+        `No outcome with id ${outcomeId} under program ${programId}.`,
+      );
+    }
+    throw err;
+  }
+
+  return { statusCode: 204, headers: {}, body: "" };
+}
+
 async function updateOutcome(event, outcomeId) {
   const input = parseBody(event);
   const fields = validateOutcome(input);
@@ -507,6 +544,7 @@ const routes = [
   { method: "POST", path: /\/v2\/outcomes\/?$/, handle: createOutcome },
   { method: "GET", path: /\/v2\/outcomes\/?$/, handle: listOutcomes },
   { method: "PUT", path: /\/v2\/outcomes\/([^/]+)\/?$/, handle: updateOutcome },
+  { method: "DELETE", path: /\/v2\/outcomes\/([^/]+)\/?$/, handle: deleteOutcome },
   { method: "POST", path: /\/v2\/images\/?$/, handle: uploadImage },
 ];
 
