@@ -835,9 +835,51 @@ a {
   background-color: color-mix(in srgb, var(--brand) 82%, black);
 }
 
-.button:disabled {
+.button:disabled,
+.button--disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* For actions that remove data: warning red, so it never looks like Save. */
+.button--danger {
+  border-color: transparent;
+  background-color: var(--overdue);
+  color: var(--surface);
+}
+
+.button--danger:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+/* A form's own fieldset: no box of its own, just the disabled switch. */
+.form-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+/* Edit pages: a line with content on the left and something at the right edge. */
+.edit-head__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.edit-head__row--subtitle {
+  margin-top: 0.25rem;
+}
+
+.edit-head__row--subtitle .page-head__subtitle {
+  margin: 0;
+}
+
+.edit-head__status {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--overdue);
 }
 
 /* --------------------------------------------------------------- table --- */
