@@ -105,7 +105,8 @@ export interface Program {
   name: string;
   funder: string;
   startDate: IsoDate;
-  durationMonths: number;
+  /** When the program ends, "YYYY-MM-DD" — always after startDate. */
+  endDate: IsoDate;
   amountRequested: DecimalString;
   amountReceived: DecimalString;
   createdAt: string;

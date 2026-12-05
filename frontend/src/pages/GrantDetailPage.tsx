@@ -74,7 +74,7 @@ export function GrantDetailPage() {
           totalReceived={data.amountReceived}
         />
         <PeopleServedSummary counties={peopleServedByCounty(data.outcomes)} />
-        <ProgramScheduleSummary startDate={data.startDate} lengthMonths={data.durationMonths} />
+        <ProgramScheduleSummary startDate={data.startDate} endDate={data.endDate} />
       </section>
 
       <OutcomeTable
