@@ -73,7 +73,7 @@ export function GrantsPage() {
           <thead>
             <tr>
               <th scope="col">Program</th>
-              <th scope="col">Amount Requested</th>
+              <th scope="col">Amount Needed</th>
               <th scope="col">Amount Received</th>
               <th scope="col">Total Served</th>
             </tr>
