@@ -55,7 +55,7 @@ export function FundingSummary({
               },
             ]
       }
-      total={{ label: "Total requested", display: formatMoney(totalRequested) }}
+      total={{ label: "Total needed", display: formatMoney(totalRequested) }}
       emptyMessage="No funding recorded yet."
       description={`${formatMoney(totalReceived)} received of ${formatMoney(
         totalRequested,
