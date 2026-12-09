@@ -82,7 +82,7 @@ export function ProgramFundingList({ programs }: { programs: readonly Program[] 
             </div>
             <p className="bar-list__caption">
               {formatMoney(program.amountReceived ?? "0")} received.{" "}
-              {formatMoney(program.amountRequested ?? "0")} requested.
+              {formatMoney(program.amountRequested ?? "0")} needed.
             </p>
           </li>
         );
